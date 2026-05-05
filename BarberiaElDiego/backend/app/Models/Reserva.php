@@ -17,7 +17,11 @@ class Reserva extends Model
         'estado',
         'notas'
     ];
-
+// Relación para saber qué cliente hizo la reserva
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
     // Relación con el servicio para traer el precio
     public function servicio()
     {

@@ -13,10 +13,11 @@ class Servicio extends Model
     protected $table = 'services'; 
     // ----------------------------
 
-    protected $fillable = ['nombre', 'precio', 'minutos'];
+    // ⚽ ¡AQUÍ ESTÁ EL GOL! Cambiamos 'minutos' por 'duracion'
+    protected $fillable = ['nombre', 'precio', 'duracion'];
 
     public function reservas()
     {
         return $this->hasMany(Reserva::class);
     }
-}
+}   

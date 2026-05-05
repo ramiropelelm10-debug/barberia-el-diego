@@ -15,8 +15,11 @@
         <Button label="Dashboard" icon="pi pi-home" text class="menu-btn" :class="{ 'active-link': route.path === '/admin' }" @click="irA('/admin')" />
         <Button label="Barberos" icon="pi pi-users" text class="menu-btn" />
         <Button label="Servicios" icon="pi pi-briefcase" text class="menu-btn" :class="{ 'active-link': route.path === '/admin/servicios' }" @click="irA('/admin/servicios')" />
-        <Button label="Citas" icon="pi pi-calendar" text class="menu-btn" />
-        <Button label="Clientes" icon="pi pi-user" text class="menu-btn" />
+        <Button label="Reservas" icon="pi pi-calendar" text class="menu-btn" :class="{ 'active-link': route.path === '/admin/reservas' }" @click="irA('/admin/reservas')" />
+        
+        <!-- ⚽ AQUÍ ESTÁ EL BOTÓN DE CLIENTES BIEN UBICADO -->
+        <Button label="Clientes" icon="pi pi-user" text class="menu-btn" :class="{ 'active-link': route.path === '/admin/clientes' }" @click="irA('/admin/clientes')" />
+        
         <Button label="Reportes" icon="pi pi-chart-line" text class="menu-btn" />
         <Button label="Configuración" icon="pi pi-cog" text class="menu-btn" />
       </nav>

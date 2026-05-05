@@ -26,6 +26,18 @@ const routes = [
             name: 'Catálogo de Servicios', 
             // 3. ¡OJO! Tienes que crear este archivo vacío en esa misma carpeta
             component: () => import('../views/admin/Servicios.vue'),
+        },
+        // ⚽ Gestión de Citas/Reservas
+        {
+            path: 'reservas', 
+            name: 'Gestión de Reservas', 
+            component: () => import('../views/admin/Reservas.vue'),
+        },
+        // ⚽ ¡AQUÍ ENTRA EL NUEVO JUGADOR: CLIENTES! 
+        {
+            path: 'clientes', 
+            name: 'Cartera de Clientes', 
+            component: () => import('../views/admin/Clientes.vue'),
         }
     ]
   },
