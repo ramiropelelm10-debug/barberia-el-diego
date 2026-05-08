@@ -8,6 +8,11 @@ use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\ReservaController;
 // 👥 CONVOCAMOS AL NUEVO JUGADOR DE CLIENTES AQUÍ:
 use App\Http\Controllers\Api\ClienteController;
+// 💈 CONVOCAMOS AL NUEVO JUGADOR DE BARBEROS AQUÍ:
+use App\Http\Controllers\Api\BarberoController;
+// 📈 CONVOCAMOS AL NUEVO ESPECIALISTA EN CONTABILIDAD Y REPORTES:
+use App\Http\Controllers\Api\ReporteController;
+
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -27,6 +32,15 @@ Route::middleware('auth:sanctum')->group(function () {
     
     // 📊 AÑADIMOS LA RUTA DE TUS ESTADÍSTICAS (El error 404 era por esto)
     Route::get('/dashboard-stats', [DashboardController::class, 'getStats']);
+
+    // ==========================================
+    // 💰 RUTAS DE REPORTES Y CIERRE DE CAJA (La Contabilidad)
+    // ==========================================
+    Route::get('/reportes/hoy', [ReporteController::class, 'reporteHoy']);
+    Route::get('/reportes/mes', [ReporteController::class, 'reporteMes']);
+    
+    // 🔍 NUEVA RUTA: Buscador por rango de fechas para el módulo de Reportes
+    Route::post('/reportes/general', [ReporteController::class, 'reporteGeneral']);
     
     // ♻️ RUTAS DE LA PAPELERA (El VAR)
     // ¡Ojo! Siempre deben ir arriba del apiResource
@@ -56,10 +70,24 @@ Route::middleware('auth:sanctum')->group(function () {
     // 👥 RUTAS PARA LA CARTERA DE CLIENTES
     // -----------------------------------------------------------
     
-    // Para listar todos los clientes en la tabla
-    Route::get('/clientes', [ClienteController::class, 'index']);
+    /**
+     * 👑 CRUD Completo de Clientes
+     * Con esta línea mágica, Laravel habilita automáticamente:
+     * - GET /clientes (Listar)
+     * - POST /clientes (Crear)
+     * - PUT /clientes/{id} (Editar)
+     * - DELETE /clientes/{id} (Eliminar)
+     */
+    Route::apiResource('clientes', ClienteController::class);
+
+    // -----------------------------------------------------------
+    // 💈 RUTAS PARA LA NÓMINA DE BARBEROS
+    // -----------------------------------------------------------
     
-    // ⚽ ¡NUEVA! Para recibir los datos del Modal y guardar al cliente
-    Route::post('/clientes', [ClienteController::class, 'store']); 
+    /**
+     * ✂️ CRUD Completo de Barberos
+     * Igual que los clientes, habilita todo el CRUD en una sola línea.
+     */
+    Route::apiResource('barberos', BarberoController::class);
 
 });

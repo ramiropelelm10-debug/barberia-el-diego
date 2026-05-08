@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Reserva;
+use App\Models\Factura;
 use Illuminate\Http\Request;
 
 class ReservaController extends Controller
@@ -13,8 +14,8 @@ class ReservaController extends Controller
      */
     public function index()
     {
-        // El "with" es la magia de la API REST: trae los datos del cliente y del servicio
-        $reservas = Reserva::with(['user', 'servicio'])
+        // 🛠️ FIX: Agregamos 'barbero' a la lista de relaciones para que Vue pueda leer su nombre
+        $reservas = Reserva::with(['user', 'servicio', 'barbero'])
             ->orderBy('fecha', 'desc')
             ->orderBy('hora', 'desc')
             ->get();
@@ -27,17 +28,24 @@ class ReservaController extends Controller
      */
     public function store(Request $request)
     {
-        // Validamos la jugada antes de que entre a la base de datos
+        // 🛠️ FIX: Agregamos barbero_id a la validación
         $request->validate([
-            'user_id' => 'required|exists:users,id',
-            'servicio_id' => 'required|exists:services,id', // Validamos contra tu tabla 'services'
+            'user_id' => 'required',
+            'servicio_id' => 'required', 
+            'barbero_id' => 'nullable', // Puede ser nulo si eligen "Cualquiera"
             'fecha' => 'required|date',
-            'hora' => 'required',
-            'estado' => 'nullable|string',
-            'notas' => 'nullable|string'
+            'hora' => 'required'
         ]);
 
-        $reserva = Reserva::create($request->all());
+        // 🛠️ FIX: Creamos la reserva manualmente para asegurar que el estado inicial siempre sea pendiente
+        $reserva = new Reserva();
+        $reserva->user_id = $request->user_id;
+        $reserva->servicio_id = $request->servicio_id;
+        $reserva->barbero_id = $request->barbero_id;
+        $reserva->fecha = $request->fecha;
+        $reserva->hora = $request->hora;
+        $reserva->estado = 'pendiente'; 
+        $reserva->save();
 
         return response()->json([
             'mensaje' => '¡Reserva agendada como un golazo!',
@@ -50,7 +58,7 @@ class ReservaController extends Controller
      */
     public function show($id)
     {
-        $reserva = Reserva::with(['user', 'servicio'])->findOrFail($id);
+        $reserva = Reserva::with(['user', 'servicio', 'barbero'])->findOrFail($id);
         return response()->json($reserva, 200);
     }
 
@@ -64,7 +72,6 @@ class ReservaController extends Controller
         $request->validate([
             'fecha' => 'required|date',
             'hora' => 'required',
-            // Puedes agregar más validaciones aquí
         ]);
 
         $reserva->update($request->all());
@@ -76,22 +83,37 @@ class ReservaController extends Controller
     }
 
     /**
-     * 🚥 CAMBIAR ESTADO RÁPIDO (Aprobar/Cancelar)
-     * Muy útil para el botón rápido del dashboard de administrador
+     * 🚥 CAMBIAR ESTADO RÁPIDO (Aprobar/Cancelar/Completar)
+     */
+  /**
+     * 🚥 CAMBIAR ESTADO RÁPIDO Y GENERAR FACTURA AUTOMÁTICA
      */
     public function cambiarEstado(Request $request, $id)
     {
-        $reserva = Reserva::findOrFail($id);
+        // 1. Buscamos la reserva y traemos los datos de su servicio (para saber el precio)
+        $reserva = Reserva::with('servicio')->findOrFail($id);
         
         $request->validate([
             'estado' => 'required|in:pendiente,confirmada,cancelada,completada'
         ]);
 
+        // 2. LA MAGIA: Si el nuevo estado es "completada" y antes NO lo era...
+        if ($request->estado === 'completada' && $reserva->estado !== 'completada') {
+            
+            // Creamos la factura automáticamente leyendo el precio del servicio
+            Factura::create([
+                'reserva_id' => $reserva->id,
+                'monto_total' => $reserva->servicio->precio, // Saca el precio (Ej: 100.00)
+                'fecha_emision' => now(), // Registra el momento exacto
+            ]);
+        }
+
+        // 3. Actualizamos el estado de la reserva
         $reserva->estado = $request->estado;
         $reserva->save();
 
         return response()->json([
-            'mensaje' => '¡El estado del partido ha cambiado!',
+            'mensaje' => '¡Estado actualizado y proceso registrado!',
             'reserva' => $reserva
         ], 200);
     }

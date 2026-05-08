@@ -10,90 +10,135 @@
 
     <div class="dashboard-header">
         <div class="header-left">
-            <h3 class="panel-title">GESTIÓN DE CITAS Y RESERVAS</h3>
+            <h3 class="panel-title">GESTIÓN DE RESERVAS</h3>
             <div class="accent-line"></div>
         </div>
 
-        <div class="header-right">
-            <Button label="Actualizar Tablero" icon="pi pi-refresh" class="btn-secondary" @click="cargarReservas" />
+        <div class="header-right" style="display: flex; gap: 12px;">
+            <Button label="Nueva Reserva" icon="pi pi-plus" class="btn-primary" @click="abrirModalNuevo" />
+            <Button label="Actualizar" icon="pi pi-refresh" class="btn-secondary" @click="cargarReservas" />
         </div>
     </div>
 
-    <div class="table-container glass-panel">
-        <!-- ⚽ ¡AQUÍ ESTÁ LA MAGIA DE LA PAGINACIÓN! Agregamos: paginator, rows y rowsPerPageOptions -->
-        <DataTable :value="reservas" :loading="cargando" class="dark-table custom-glass-table"
-                   paginator :rows="5" :rowsPerPageOptions="[5, 10, 20, 50]">
+    <Dialog v-model:visible="mostrarModalNuevo" header="Agendar Nueva Cita" :modal="true" class="dark-dialog" :style="{ width: '450px' }">
+        <div class="p-fluid dark-form mt-2">
             
-            <Column header="#" style="width: 5%;">
+            <div class="field-group mb-4">
+                <label class="font-bold block mb-2">Cliente <span class="text-red-500">*</span></label>
+                <select v-model="nuevaReserva.user_id" class="dark-input custom-select">
+                    <option value="" disabled>Selecciona un cliente</option>
+                    <option v-for="cliente in clientesDisponibles" :key="cliente.id" :value="cliente.id">
+                        {{ cliente.name }}
+                    </option>
+                </select>
+            </div>
+
+            <div class="field-group mb-4">
+                <label class="font-bold block mb-2">Barbero</label>
+                <select v-model="nuevaReserva.barbero_id" class="dark-input custom-select">
+                    <option value="">Cualquier barbero disponible</option>
+                    <option v-for="barbero in barberosDisponibles" :key="barbero.id" :value="barbero.id">
+                        {{ barbero.name }}
+                    </option>
+                </select>
+            </div>
+
+            <div class="field-group mb-4">
+                <label class="font-bold block mb-2">Servicio <span class="text-red-500">*</span></label>
+                <select v-model="nuevaReserva.servicio_id" class="dark-input custom-select">
+                    <option value="" disabled>Elige un servicio</option>
+                    <option v-for="servicio in serviciosDisponibles" :key="servicio.id" :value="servicio.id">
+                        {{ servicio.nombre }} (Bs. {{ servicio.precio }})
+                    </option>
+                </select>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;" class="mb-4">
+                <div class="field-group">
+                    <label class="font-bold block mb-2">Fecha <span class="text-red-500">*</span></label>
+                    <InputText type="date" v-model="nuevaReserva.fecha" class="dark-input" />
+                </div>
+                <div class="field-group">
+                    <label class="font-bold block mb-2">Hora Exacta <span class="text-red-500">*</span></label>
+                    <select v-model="nuevaReserva.hora" class="dark-input custom-select">
+                        <option value="" disabled>--:--</option>
+                        <option value="09:00:00">09:00</option>
+                        <option value="10:00:00">10:00</option>
+                        <option value="11:00:00">11:00</option>
+                        <option value="12:00:00">12:00</option>
+                        <option value="13:00:00">13:00</option>
+                        <option value="14:00:00">14:00</option>
+                        <option value="15:00:00">15:00</option>
+                        <option value="16:00:00">16:00</option>
+                        <option value="17:00:00">17:00</option>
+                        <option value="18:00:00">18:00</option>
+                        <option value="19:00:00">19:00</option>
+                        <option value="20:00:00">20:00</option>
+                        <option value="21:00:00">21:00</option>
+                    </select>
+                </div>
+            </div>
+
+        </div>
+        <template #footer>
+            <Button label="Cancelar" icon="pi pi-times" class="btn-secondary" text @click="mostrarModalNuevo = false" />
+            <Button label="Agendar Cita" icon="pi pi-calendar-plus" class="btn-primary" @click="guardarReserva" />
+        </template>
+    </Dialog>
+
+    <div class="table-container glass-panel mt-4">
+        <DataTable :value="reservas" :loading="cargando" class="dark-table custom-glass-table" paginator :rows="10" :rowsPerPageOptions="[10, 20, 50]">
+            <Column header="FECHA Y HORA" style="width: 20%;">
                 <template #body="slotProps">
-                    <span style="color: #74ACDF; font-weight: bold;">{{ slotProps.index + 1 }}</span>
+                    <div class="flex-align-center">
+                        <i class="pi pi-calendar mr-2 icon-blue"></i>
+                        <div class="flex-col">
+                            <span class="font-bold text-white">{{ slotProps.data.fecha || 'Sin Fecha' }}</span>
+                            <span class="gold-text font-bold" style="font-size: 0.85rem;">{{ slotProps.data.hora || '--:--' }}</span>
+                        </div>
+                    </div>
                 </template>
             </Column>
-            
             <Column header="CLIENTE" style="width: 25%;">
                 <template #body="slotProps">
                     <div class="service-cell">
-                        <div class="service-icon">
-                            <i class="pi pi-user"></i>
-                        </div>
+                        <div class="service-icon"><i class="pi pi-user"></i></div>
                         <div class="service-info">
-                            <!-- Verificamos que el usuario exista para no dar error 500 en frontend -->
-                            <span class="service-name">{{ slotProps.data.user ? slotProps.data.user.name : 'Cliente sin nombre' }}</span>
+                            <span class="service-name">{{ slotProps.data.user ? slotProps.data.user.name : 'Cliente Anónimo' }}</span>
                         </div>
                     </div>
                 </template>
             </Column>
-
-            <Column header="SERVICIO" style="width: 20%;">
+            <Column header="BARBERO / SERVICIO" style="width: 25%;">
                 <template #body="slotProps">
-                    <span style="color: #e2e8f0; font-weight: 500;">
-                        {{ slotProps.data.servicio ? slotProps.data.servicio.nombre : 'Servicio no encontrado' }}
-                    </span>
-                </template>
-            </Column>
-
-            <Column header="FECHA Y HORA" style="width: 20%;">
-                <template #body="slotProps">
-                    <div style="display: flex; flex-direction: column; gap: 4px;">
-                        <span class="price-text"><i class="pi pi-calendar" style="font-size: 0.8rem; margin-right: 5px;"></i>{{ slotProps.data.fecha }}</span>
-                        <span class="duration-text"><i class="pi pi-clock" style="font-size: 0.8rem; margin-right: 5px;"></i>{{ slotProps.data.hora }}</span>
+                    <div class="service-info">
+                        <span class="service-name" style="color: #cbd5e1;">
+                            <i class="pi pi-star-fill" style="color: #F1C40F; font-size: 0.7rem; margin-right: 4px;"></i>
+                            {{ slotProps.data.barbero ? slotProps.data.barbero.name : 'Cualquiera' }}
+                        </span>
+                        <span class="description-text">{{ slotProps.data.servicio ? slotProps.data.servicio.nombre : 'Servicio General' }}</span>
                     </div>
                 </template>
             </Column>
-
             <Column header="ESTADO" style="width: 15%;">
                 <template #body="slotProps">
-                    <span :class="['badge-estado', slotProps.data.estado ? slotProps.data.estado.toLowerCase() : 'pendiente']">
+                    <span :class="['badge-status', getStatusClass(slotProps.data.estado)]">
                         {{ slotProps.data.estado ? slotProps.data.estado.toUpperCase() : 'PENDIENTE' }}
                     </span>
                 </template>
             </Column>
-
             <Column header="ACCIONES" style="width: 15%;">
                 <template #body="slotProps"> 
                     <div class="action-buttons">
-                        
-                        <!-- Botón CONFIRMAR: Solo se ve si está 'pendiente' -->
-                        <Button v-if="slotProps.data.estado === 'pendiente'" 
-                                icon="pi pi-check" 
-                                class="btn-icon-restore" 
-                                v-tooltip.top="'Confirmar'" 
-                                @click="cambiarEstado(slotProps.data.id, 'confirmada')" />
-
-                        <!-- Botón COMPLETAR: Solo se ve si está 'confirmada' -->
-                        <Button v-if="slotProps.data.estado === 'confirmada'" 
-                                icon="pi pi-flag-fill" 
-                                class="btn-icon-complete" 
-                                v-tooltip.top="'Marcar como Completada'" 
-                                @click="cambiarEstado(slotProps.data.id, 'completada')" />
-
-                        <!-- Botón CANCELAR: Solo se ve si NO está cancelada ni completada -->
-                        <Button v-if="slotProps.data.estado !== 'cancelada' && slotProps.data.estado !== 'completada'" 
-                                icon="pi pi-times" 
-                                class="btn-icon-delete" 
-                                v-tooltip.top="'Cancelar'" 
-                                @click="cambiarEstado(slotProps.data.id, 'cancelada')" />
-
+                        <template v-if="!slotProps.data.estado || slotProps.data.estado === 'pendiente'">
+                            <Button icon="pi pi-check" class="btn-icon-success" v-tooltip.top="'Confirmar Reserva'" @click="cambiarEstado(slotProps.data.id, 'confirmada')" />
+                            <Button icon="pi pi-times" class="btn-icon-delete" v-tooltip.top="'Cancelar Reserva'" @click="cambiarEstado(slotProps.data.id, 'cancelada')" />
+                        </template>
+                        <template v-else-if="slotProps.data.estado === 'confirmada'">
+                            <Button icon="pi pi-check-circle" class="btn-icon-complete" v-tooltip.top="'Marcar como Completada'" @click="cambiarEstado(slotProps.data.id, 'completada')" />
+                            <Button icon="pi pi-times" class="btn-icon-delete" v-tooltip.top="'Cancelar Cita'" @click="cambiarEstado(slotProps.data.id, 'cancelada')" />
+                        </template>
+                        <Button icon="pi pi-trash" class="btn-icon-dark" v-tooltip.top="'Eliminar Registro'" @click="eliminarReserva(slotProps.data.id)" />
                     </div>
                 </template>
             </Column>
@@ -103,107 +148,92 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
-import api from '../../api/axios'; 
+import { onMounted } from 'vue';
+import { useReservas } from '../../composables/useReservas';
 
-const reservas = ref([]);
-const cargando = ref(true);
-
-const toast = ref({ visible: false, mensaje: '', tipo: '', icono: '' });
-const mostrarNotificacion = (mensaje, tipo) => {
-    let icono = tipo === 'success' ? 'pi pi-check-circle' : 'pi pi-times-circle';
-    toast.value = { visible: true, mensaje, tipo, icono };
-    setTimeout(() => { toast.value.visible = false; }, 3000);
-};
-
-const cargarReservas = async () => {
-  cargando.value = true;
-  try {
-    const res = await api.get('/reservas');
-    reservas.value = res.data; 
-  } catch (e) {
-    console.error("Error al cargar citas:", e);
-    mostrarNotificacion("Error al conectar con la base de datos", "error");
-  } finally {
-    cargando.value = false;
-  }
-};
+const { 
+    reservas, cargando, toast, 
+    mostrarModalNuevo, nuevaReserva, 
+    clientesDisponibles, barberosDisponibles, serviciosDisponibles,
+    cargarReservas, abrirModalNuevo, guardarReserva, cambiarEstado, eliminarReserva 
+} = useReservas();
 
 onMounted(cargarReservas);
 
-const cambiarEstado = async (id, nuevoEstado) => {
-  try {
-    await api.patch(`/reservas/${id}/estado`, { estado: nuevoEstado });
-    
-    let msj = '';
-    if (nuevoEstado === 'confirmada') msj = '¡Turno confirmado con éxito!';
-    else if (nuevoEstado === 'completada') msj = '¡Corte finalizado! Preparando facturación.';
-    else msj = 'Turno cancelado.';
-
-    mostrarNotificacion(msj, nuevoEstado === 'cancelada' ? 'error' : 'success');
-    
-    cargarReservas(); 
-  } catch (error) {
-    mostrarNotificacion("Hubo un problema al cambiar el estado.", "error");
-  }
+const getStatusClass = (estado) => {
+    if (!estado) return 'status-pendiente';
+    switch(estado.toLowerCase()) {
+        case 'confirmada': return 'status-confirmado';
+        case 'completada': return 'status-completado';
+        case 'cancelada': return 'status-cancelado';
+        default: return 'status-pendiente';
+    }
 };
 </script>
 
 <style scoped>
 .services-content { width: 100%; color: #fff; }
 
-/* SISTEMA DE NOTIFICACIONES */
-.custom-toast { position: fixed; top: 20px; right: 20px; padding: 1rem 1.5rem; border-radius: 12px; display: flex; align-items: center; gap: 10px; font-weight: 700; z-index: 10000; box-shadow: 0 10px 30px rgba(0,0,0,0.5); backdrop-filter: blur(10px); color: #fff;}
-.custom-toast.success { background: rgba(34, 197, 94, 0.2); border: 1px solid #22c55e; color: #4ade80; }
-.custom-toast.error { background: rgba(239, 68, 68, 0.2); border: 1px solid #ef4444; color: #f87171; }
-.custom-toast i { font-size: 1.5rem; }
+/* 🔔 NOTIFICACIONES */
+.custom-toast { position: fixed; top: 20px; right: 20px; padding: 1rem 1.5rem; border-radius: 12px; display: flex; align-items: center; gap: 10px; font-weight: 700; z-index: 10000; backdrop-filter: blur(10px); color: #fff; border: 1px solid rgba(255,255,255,0.1); box-shadow: 0 10px 30px rgba(0,0,0,0.5);}
+.custom-toast.success { background: rgba(34, 197, 94, 0.2); border-color: #22c55e; color: #4ade80; }
+.custom-toast.error { background: rgba(239, 68, 68, 0.2); border-color: #ef4444; color: #f87171; }
 .toast-fade-enter-active, .toast-fade-leave-active { transition: all 0.5s ease; }
 .toast-fade-enter-from, .toast-fade-leave-to { opacity: 0; transform: translateY(-30px); }
 
-/* ENCABEZADOS Y BOTONES */
+/* 🎯 HEADER Y BOTONES */
 .dashboard-header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 1.5rem; }
-.header-left { display: flex; flex-direction: column; }
-.accent-line { width: 45px; height: 3px; background-color: #1d4ed8; border-radius: 5px; margin-top: 0.5rem; transition: background-color 0.3s; }
-.panel-title { margin: 0; font-size: 1.1rem; font-weight: 900; color: #fff; letter-spacing: 1px;}
-.btn-secondary { background: rgba(148, 163, 184, 0.2) !important; border: 1px solid #94a3b8 !important; color: #fff !important; padding: 0.7rem 1.5rem !important; border-radius: 8px !important; font-weight: 700 !important; }
+.panel-title { margin: 0; font-size: 1.1rem; font-weight: 900; letter-spacing: 1px; }
+.accent-line { width: 45px; height: 3px; background-color: #1d4ed8; border-radius: 5px; margin-top: 0.5rem; }
+.btn-primary { background: #1d4ed8 !important; color: #ffffff !important; border: none !important; border-radius: 8px !important; font-weight: 700 !important; box-shadow: 0 4px 15px rgba(29, 78, 216, 0.4); }
+.btn-secondary { background: rgba(148, 163, 184, 0.2) !important; border: 1px solid #94a3b8 !important; color: #fff !important; border-radius: 8px !important; }
 
-/* TABLA DATATABLE CUSTOM DARK/GLASS */
-.glass-panel { background: rgba(4, 9, 18, 0.55); border: 1px solid rgba(116, 172, 223, 0.15); border-radius: 16px; padding: 1.5rem; backdrop-filter: blur(20px); box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
-
+/* 📊 TABLA GLASS */
+.glass-panel { background: rgba(4, 9, 18, 0.55); border: 1px solid rgba(116, 172, 223, 0.15); border-radius: 16px; padding: 1.5rem; backdrop-filter: blur(20px); }
 :deep(.dark-table) { background: transparent !important; }
-:deep(.dark-table .p-datatable-header) { background: transparent !important; border: none !important; }
-:deep(.dark-table .p-datatable-thead > tr > th) { background: transparent !important; color: #74ACDF !important; font-size: 0.75rem; font-weight: 800; letter-spacing: 1px; border: none !important; border-bottom: 1px solid rgba(116, 172, 223, 0.2) !important; padding: 1rem !important; }
-:deep(.dark-table .p-datatable-tbody > tr) { background: transparent !important; color: #fff !important; border: none !important; border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important; }
-:deep(.dark-table .p-datatable-tbody > tr > td) { padding: 1rem !important; border: none !important; border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important; }
-:deep(.dark-table .p-datatable-tbody > tr:hover) { background: rgba(116, 172, 223, 0.05) !important; }
+:deep(.dark-table .p-datatable-thead > tr > th) { background: transparent !important; color: #74ACDF !important; font-size: 0.75rem; font-weight: 800; border-bottom: 1px solid rgba(116, 172, 223, 0.2) !important; padding: 1rem !important;}
+:deep(.dark-table .p-datatable-tbody > tr) { background: transparent !important; color: #fff !important; }
+:deep(.dark-table .p-datatable-tbody > tr > td) { border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important; padding: 1rem !important; }
+:deep(.p-paginator) { background: transparent !important; border: none !important; color: #94a3b8 !important; }
 
-/* 🔢 ESTILOS PARA LA PAGINACIÓN (DARK MODE) */
-:deep(.p-paginator) { background: transparent !important; border: none !important; color: #cbd5e1 !important; padding: 1rem 0 0 0 !important; }
-:deep(.p-paginator .p-paginator-pages .p-paginator-page) { background: transparent !important; color: #cbd5e1 !important; border-radius: 8px !important; margin: 0 0.2rem; }
-:deep(.p-paginator .p-paginator-pages .p-paginator-page.p-highlight) { background: rgba(116, 172, 223, 0.2) !important; color: #74ACDF !important; font-weight: bold !important; border: 1px solid rgba(116, 172, 223, 0.4) !important;}
-:deep(.p-paginator .p-paginator-first), :deep(.p-paginator .p-paginator-prev), :deep(.p-paginator .p-paginator-next), :deep(.p-paginator .p-paginator-last) { color: #cbd5e1 !important; background: transparent !important; }
-:deep(.p-paginator .p-paginator-first:hover), :deep(.p-paginator .p-paginator-prev:hover), :deep(.p-paginator .p-paginator-next:hover), :deep(.p-paginator .p-paginator-last:hover), :deep(.p-paginator .p-paginator-pages .p-paginator-page:hover:not(.p-highlight)) { background: rgba(255, 255, 255, 0.1) !important; color: #fff !important; }
-:deep(.p-dropdown.p-component) { background: rgba(4, 9, 18, 0.8) !important; border: 1px solid rgba(116, 172, 223, 0.3) !important; color: #fff !important; }
-
-/* ESTILOS DE CELDAS */
-.service-cell { display: flex; align-items: center; gap: 1.2rem; }
-.service-icon { background: rgba(116, 172, 223, 0.1); color: #74ACDF; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.1rem;}
-.service-info { display: flex; flex-direction: column; color: #fff; }
+/* 👤 CELDA INFO */
+.service-cell { display: flex; align-items: center; gap: 15px; }
+.service-icon { background: rgba(116, 172, 223, 0.15); color: #fff; width: 35px; height: 35px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(116, 172, 223, 0.3); }
+.service-info { display: flex; flex-direction: column; gap: 2px; }
 .service-name { font-weight: 700; font-size: 0.95rem; }
-.price-text { color: #74ACDF; font-weight: 700; font-size: 0.95rem; }
-.duration-text { color: #cbd5e1; font-size: 0.9rem; font-weight: 500; }
+.description-text { color: #94a3b8; font-size: 0.8rem; }
+.icon-blue { color: #74ACDF; }
+.gold-text { color: #F1C40F; }
 
-/* ETIQUETAS DE ESTADO (LOS COLORES DEL SEMÁFORO) */
-.badge-estado { padding: 0.4rem 0.8rem; border-radius: 20px; font-size: 0.75rem; font-weight: 800; letter-spacing: 1px; }
-.badge-estado.pendiente { background: rgba(245, 158, 11, 0.15); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.3); }
-.badge-estado.confirmada { background: rgba(34, 197, 94, 0.15); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.3); }
-.badge-estado.cancelada { background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3); }
-.badge-estado.completada { background: rgba(59, 130, 246, 0.15); color: #3b82f6; border: 1px solid rgba(59, 130, 246, 0.3); }
+/* 🏷️ BADGES DE ESTADOS */
+.badge-status { padding: 0.3rem 0.8rem; border-radius: 20px; font-size: 0.7rem; font-weight: 800; display: inline-block; letter-spacing: 0.5px; }
+.status-pendiente { background: rgba(245, 158, 11, 0.15); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.3); }
+.status-confirmado { background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3); }
+.status-completado { background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.3); }
+.status-cancelado { background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3); }
 
-/* BOTONES DE ACCIÓN */
-.action-buttons { display: flex; gap: 0.5rem; }
-:deep(.btn-icon-restore) { background: rgba(34, 197, 94, 0.15) !important; color: #22c55e !important; border: none !important; border-radius: 8px !important; width: 35px !important; height: 35px !important;}
-:deep(.btn-icon-delete) { background: rgba(239, 68, 68, 0.15) !important; color: #ef4444 !important; border: none !important; border-radius: 8px !important; width: 35px !important; height: 35px !important;}
-:deep(.btn-icon-complete) { background: rgba(59, 130, 246, 0.15) !important; color: #3b82f6 !important; border: none !important; border-radius: 8px !important; width: 35px !important; height: 35px !important;}
-:deep(.btn-icon-restore:hover), :deep(.btn-icon-delete:hover), :deep(.btn-icon-complete:hover) { transform: scale(1.1); transition: transform 0.2s; }
+/* 🛠️ BOTONES DE ACCIÓN DINÁMICOS */
+.action-buttons { display: flex; gap: 8px; }
+:deep(.btn-icon-success) { background: rgba(56, 189, 248, 0.15) !important; color: #38bdf8 !important; border: 1px solid rgba(56, 189, 248, 0.3) !important; width: 35px !important; height: 35px !important; }
+:deep(.btn-icon-complete) { background: rgba(16, 185, 129, 0.15) !important; color: #10b981 !important; border: 1px solid rgba(16, 185, 129, 0.3) !important; width: 35px !important; height: 35px !important; }
+:deep(.btn-icon-delete) { background: rgba(239, 68, 68, 0.15) !important; color: #f87171 !important; border: 1px solid rgba(239, 68, 68, 0.3) !important; width: 35px !important; height: 35px !important; }
+:deep(.btn-icon-dark) { background: rgba(148, 163, 184, 0.1) !important; color: #94a3b8 !important; border: 1px solid rgba(148, 163, 184, 0.2) !important; width: 35px !important; height: 35px !important; }
+
+/* UTILIDADES Y SELECT NATIVO */
+.flex-align-center { display: flex; align-items: center; }
+.flex-col { display: flex; flex-direction: column; }
+.mr-2 { margin-right: 0.5rem; }
+.field-group { display: flex; flex-direction: column; align-items: flex-start; width: 100%; }
+
+/* Estilos para el select nativo y los inputs */
+.dark-input { background: rgba(4, 9, 18, 0.8) !important; border: 1px solid rgba(116, 172, 223, 0.3) !important; color: #fff !important; border-radius: 8px !important; width: 100% !important; padding: 0.75rem !important; outline: none; }
+.custom-select { appearance: none; -webkit-appearance: none; background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%2374ACDF%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E"); background-repeat: no-repeat; background-position: right 1rem top 50%; background-size: 0.65rem auto; cursor: pointer; }
+.custom-select option { background: #0f172a; color: #fff; padding: 10px; }
+.custom-select:focus, .dark-input:focus { border-color: #74ACDF !important; box-shadow: 0 0 0 0.2rem rgba(116, 172, 223, 0.2) !important; }
+
+/* 🔤 FUERZA DE TIPOGRAFÍA CORREGIDA (Evita romper PrimeIcons) */
+:deep(.p-dialog), :deep(.p-dialog-title), .dark-form label, .dark-input, .custom-select, :deep(.p-button-label) {
+    font-family: 'Segoe UI', Inter, system-ui, -apple-system, sans-serif !important;
+}
+:deep(.p-dialog-header), :deep(.p-dialog-content), :deep(.p-dialog-footer) { background: #0f172a !important; color: #fff !important; }
 </style>

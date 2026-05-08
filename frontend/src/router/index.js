@@ -33,11 +33,23 @@ const routes = [
             name: 'Gestión de Reservas', 
             component: () => import('../views/admin/Reservas.vue'),
         },
-        // ⚽ ¡AQUÍ ENTRA EL NUEVO JUGADOR: CLIENTES! 
+        // ⚽ Cartera de Clientes 
         {
             path: 'clientes', 
             name: 'Cartera de Clientes', 
             component: () => import('../views/admin/Clientes.vue'),
+        },
+        // ⚽ Nómina de Barberos
+        {
+            path: 'barberos', 
+            name: 'Nómina de Barberos', 
+            component: () => import('../views/admin/Barberos.vue'),
+        },
+        // ⚽ ¡NUEVO JUGADOR: MÓDULO DE REPORTES!
+        {
+            path: 'reportes', 
+            name: 'Módulo de Reportes', 
+            component: () => import('../views/admin/Reportes.vue'),
         }
     ]
   },
