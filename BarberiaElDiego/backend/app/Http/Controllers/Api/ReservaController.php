@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Reserva;
 use App\Models\Factura;
 use Illuminate\Http\Request;
+use Carbon\Carbon;
 
 class ReservaController extends Controller
 {
@@ -14,8 +15,41 @@ class ReservaController extends Controller
      */
     public function index()
     {
-        // 🛠️ FIX: Agregamos 'barbero' a la lista de relaciones para que Vue pueda leer su nombre
         $reservas = Reserva::with(['user', 'servicio', 'barbero'])
+            ->orderBy('fecha', 'desc')
+            ->orderBy('hora', 'desc')
+            ->get();
+
+        return response()->json($reservas, 200);
+    }
+
+    /**
+     * ✂️ AGENDA PERSONAL DEL BARBERO
+     * Muestra las citas del barbero logueado para hoy, incluyendo notas y fotos.
+     */
+    public function misCitas(Request $request)
+    {
+        $barberoId = $request->user()->id;
+
+        $citas = Reserva::with(['user', 'servicio'])
+            ->where('barbero_id', $barberoId)
+            ->whereDate('fecha', Carbon::today())
+            ->orderBy('hora', 'asc')
+            ->get(); 
+
+        return response()->json($citas, 200);
+    }
+
+    /**
+     * 🏟️ HISTORIAL DEL CLIENTE (¡NUEVO!)
+     * Permite al cliente ver todos sus partidos (reservas) pasados y futuros.
+     */
+    public function misReservas(Request $request)
+    {
+        $clienteId = $request->user()->id;
+
+        $reservas = Reserva::with(['servicio', 'barbero'])
+            ->where('user_id', $clienteId)
             ->orderBy('fecha', 'desc')
             ->orderBy('hora', 'desc')
             ->get();
@@ -28,22 +62,24 @@ class ReservaController extends Controller
      */
     public function store(Request $request)
     {
-        // 🛠️ FIX: Agregamos barbero_id a la validación
         $request->validate([
-            'user_id' => 'required',
+            'user_id'     => 'required',
             'servicio_id' => 'required', 
-            'barbero_id' => 'nullable', // Puede ser nulo si eligen "Cualquiera"
-            'fecha' => 'required|date',
-            'hora' => 'required'
+            'barbero_id'  => 'nullable', 
+            'fecha'       => 'required|date',
+            'hora'        => 'required',
+            'notas_cliente'   => 'nullable|string',
+            'foto_referencia' => 'nullable|string' 
         ]);
 
-        // 🛠️ FIX: Creamos la reserva manualmente para asegurar que el estado inicial siempre sea pendiente
         $reserva = new Reserva();
         $reserva->user_id = $request->user_id;
         $reserva->servicio_id = $request->servicio_id;
         $reserva->barbero_id = $request->barbero_id;
         $reserva->fecha = $request->fecha;
         $reserva->hora = $request->hora;
+        $reserva->notas_cliente = $request->notas_cliente;
+        $reserva->foto_referencia = $request->foto_referencia;
         $reserva->estado = 'pendiente'; 
         $reserva->save();
 
@@ -72,6 +108,8 @@ class ReservaController extends Controller
         $request->validate([
             'fecha' => 'required|date',
             'hora' => 'required',
+            'notas_cliente' => 'nullable|string',
+            'foto_referencia' => 'nullable|string'
         ]);
 
         $reserva->update($request->all());
@@ -83,38 +121,58 @@ class ReservaController extends Controller
     }
 
     /**
-     * 🚥 CAMBIAR ESTADO RÁPIDO (Aprobar/Cancelar/Completar)
-     */
-  /**
      * 🚥 CAMBIAR ESTADO RÁPIDO Y GENERAR FACTURA AUTOMÁTICA
      */
     public function cambiarEstado(Request $request, $id)
     {
-        // 1. Buscamos la reserva y traemos los datos de su servicio (para saber el precio)
         $reserva = Reserva::with('servicio')->findOrFail($id);
         
         $request->validate([
             'estado' => 'required|in:pendiente,confirmada,cancelada,completada'
         ]);
 
-        // 2. LA MAGIA: Si el nuevo estado es "completada" y antes NO lo era...
+        // Si se completa, generamos la factura usando el precio del servicio
         if ($request->estado === 'completada' && $reserva->estado !== 'completada') {
-            
-            // Creamos la factura automáticamente leyendo el precio del servicio
             Factura::create([
                 'reserva_id' => $reserva->id,
-                'monto_total' => $reserva->servicio->precio, // Saca el precio (Ej: 100.00)
-                'fecha_emision' => now(), // Registra el momento exacto
+                'monto_total' => $reserva->servicio->precio, 
+                'fecha_emision' => now(), 
             ]);
         }
 
-        // 3. Actualizamos el estado de la reserva
         $reserva->estado = $request->estado;
         $reserva->save();
 
         return response()->json([
             'mensaje' => '¡Estado actualizado y proceso registrado!',
             'reserva' => $reserva
+        ], 200);
+    }
+
+    /**
+     * 🚫 CANCELACIÓN POR PARTE DEL CLIENTE (¡NUEVO!)
+     * El cliente solo puede cancelar si la cita está en estado "pendiente".
+     */
+    public function cancelarPropiaReserva(Request $request, $id)
+    {
+        $clienteId = $request->user()->id;
+        
+        // Buscamos la reserva que pertenezca al cliente logueado
+        $reserva = Reserva::where('id', $id)
+            ->where('user_id', $clienteId)
+            ->firstOrFail();
+
+        if ($reserva->estado !== 'pendiente') {
+            return response()->json([
+                'mensaje' => 'No puedes cancelar una cita que ya fue confirmada o completada.'
+            ], 403);
+        }
+
+        $reserva->estado = 'cancelada';
+        $reserva->save();
+
+        return response()->json([
+            'mensaje' => 'Tu reserva ha sido cancelada correctamente.'
         ], 200);
     }
 

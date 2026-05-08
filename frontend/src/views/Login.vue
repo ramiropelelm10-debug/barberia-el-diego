@@ -1,32 +1,51 @@
 <template>
     <div class="login-wrapper">
-        <!-- VIDEO DE FONDO: Maradona dominando en 4K -->
         <video :src="videoFondo" autoplay loop muted playsinline class="video-background"></video>
         
-        <!-- OVERLAY: Casi invisible para que el 10 sea el protagonista -->
         <div class="video-overlay"></div>
+
+        <transition name="toast-fade">
+            <div v-if="toast.visible" class="custom-toast" :class="toast.tipo">
+                <i :class="toast.icono"></i>
+                <span>{{ toast.mensaje }}</span>
+            </div>
+        </transition>
 
         <div class="login-container">
             <div class="glass-card">
                 <div class="card-content">
+                    <div class="logo-box">
+                        <img :src="logoDiego" alt="D10S Logo" class="logo-login">
+                    </div>
+
                     <h1 class="title-neon">D10S BARBER</h1>
                     <p class="subtitle">Inicia sesión para entrar a la cancha</p>
 
                     <div class="form-container">
-                        <!-- CAMPO EMAIL -->
                         <div class="input-group">
                             <i class="pi pi-envelope input-icon"></i>
-                            <InputText v-model="email" placeholder="Correo Electrónico" class="god-input" />
+                            <InputText v-model="form.email" placeholder="Correo Electrónico" class="god-input" @keyup.enter="iniciarSesion" />
                         </div>
 
-                        <!-- CAMPO PASSWORD -->
                         <div class="input-group">
                             <i class="pi pi-lock input-icon"></i>
-                            <Password v-model="password" :feedback="false" toggleMask placeholder="Contraseña" class="w-full" inputClass="god-input" />
+                            <Password v-model="form.password" :feedback="false" toggleMask placeholder="Contraseña" class="w-full" inputClass="god-input" @keyup.enter="iniciarSesion" />
                         </div>
 
-                        <!-- BOTÓN CON GLOW -->
-                        <Button label="INGRESAR AHORA" class="btn-god" @click="iniciarSesion" />
+                        <Button 
+                            :label="cargando ? 'ENTRANDO...' : 'INGRESAR AHORA'" 
+                            :icon="cargando ? 'pi pi-spin pi-spinner' : 'pi pi-sign-in'"
+                            class="btn-god" 
+                            @click="iniciarSesion" 
+                            :disabled="cargando"
+                        />
+
+                        <div class="auth-links">
+                            <a href="#" class="link-god">¿Olvidaste tu contraseña?</a>
+                            <div class="divider"></div>
+                            <span class="text-slate-400">¿Eres nuevo? </span>
+                            <a href="#" class="link-god highlight">Regístrate aquí</a>
+                        </div>
                     </div>
 
                     <div class="footer-badge">
@@ -39,35 +58,20 @@
 </template>
 
 <script setup>
-import { ref } from 'vue';
-import api from '../api/axios';
-import { useRouter } from 'vue-router';
-// Asegúrate de que el video esté en src/assets
 import videoFondo from '../assets/bg-diego.mp4'; 
+import logoDiego from '../assets/logo-diego.png'; // 👈 Asegúrate de tenerlo en assets
+import { useAuth } from '../composables/useAuth';
 
-const email = ref('');
-const password = ref('');
-const router = useRouter();
-
-const iniciarSesion = async () => {
-    try {
-        const res = await api.post('/login', { email: email.value, password: password.value });
-        localStorage.setItem('token', res.data.access_token);
-        localStorage.setItem('role', res.data.user.role);
-        
-        if (res.data.user.role === 'admin') router.push('/admin');
-        else if (res.data.user.role === 'barber') router.push('/barber');
-        else router.push('/client');
-    } catch (error) {
-        alert('Credenciales incorrectas. ¡Vuelve a intentar!');
-    }
-};
+// Importamos la lógica del composable que separamos
+const { form, cargando, toast, iniciarSesion } = useAuth();
 </script>
 
 <style scoped>
-/* ESTRUCTURA BASE */
+/* 🏟️ ESTRUCTURA TOTAL DEL CAMPO */
 .login-wrapper {
-    position: relative;
+    position: fixed;
+    top: 0;
+    left: 0;
     width: 100vw;
     height: 100vh;
     overflow: hidden;
@@ -83,58 +87,72 @@ const iniciarSesion = async () => {
     left: 50%;
     min-width: 100%;
     min-height: 100%;
+    width: auto;
+    height: auto;
     transform: translate(-50%, -50%);
-    z-index: 1;
+    z-index: 0;
     object-fit: cover;
 }
 
 .video-overlay {
     position: absolute;
     inset: 0;
-    background: radial-gradient(circle, rgba(0,0,0,0) 0%, rgba(0,0,0,0.6) 100%);
-    z-index: 2;
+    background: radial-gradient(circle, rgba(0,0,0,0.2) 0%, rgba(0,0,0,0.8) 100%);
+    z-index: 1;
 }
 
 .login-container {
     position: relative;
-    z-index: 3;
+    z-index: 10;
     width: 100%;
-    max-width: 360px;
+    max-width: 400px;
     padding: 20px;
 }
 
-/* EL CRISTAL: Aquí está el truco "God" */
+/* 💎 EL CRISTAL (Glassmorphism) */
 .glass-card {
-    background: rgba(255, 255, 255, 0.03); /* Casi nada de color */
-    backdrop-filter: blur(12px); /* Desenfoque elegante */
-    -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgba(255, 255, 255, 0.1); /* Borde sutil de cristal */
-    border-radius: 30px;
-    padding: 40px 30px;
+    background: rgba(255, 255, 255, 0.05); 
+    backdrop-filter: blur(20px); 
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.15); 
+    border-radius: 35px;
+    padding: 40px 40px; /* Ajustado para el logo */
     text-align: center;
-    box-shadow: 0 25px 50px rgba(0,0,0,0.5);
+    box-shadow: 0 25px 60px rgba(0,0,0,0.8);
+}
+
+.logo-box {
+    margin-bottom: 20px;
+}
+
+.logo-login {
+    width: 80px;
+    height: 80px;
+    filter: drop-shadow(0 0 10px rgba(0, 198, 255, 0.5));
 }
 
 .title-neon {
-    font-size: 1.8rem;
+    font-family: 'Segoe UI', sans-serif !important;
+    font-size: 2.2rem;
     font-weight: 900;
     color: #fff;
-    letter-spacing: 2px;
+    letter-spacing: 3px;
     margin-bottom: 5px;
-    text-shadow: 0 0 10px rgba(0, 198, 255, 0.5);
+    text-shadow: 0 0 15px rgba(0, 198, 255, 0.8);
 }
 
 .subtitle {
-    color: rgba(255, 255, 255, 0.5);
-    font-size: 0.85rem;
-    margin-bottom: 35px;
+    color: rgba(255, 255, 255, 0.6);
+    font-size: 0.9rem;
+    margin-bottom: 40px;
+    letter-spacing: 1px;
 }
 
-/* INPUTS: Sin cajas, solo líneas */
+/* ⌨️ INPUTS ESTILO "GOD" */
 .form-container {
     display: flex;
     flex-direction: column;
-    gap: 25px;
+    gap: 30px;
 }
 
 .input-group {
@@ -146,49 +164,95 @@ const iniciarSesion = async () => {
 .input-icon {
     position: absolute;
     left: 0;
-    color: rgba(255, 255, 255, 0.4);
+    color: #00C6FF;
+    font-size: 1.2rem;
+    z-index: 5;
 }
 
 :deep(.god-input) {
     background: transparent !important;
     border: none !important;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.2) !important;
+    border-bottom: 2px solid rgba(255, 255, 255, 0.2) !important;
     border-radius: 0 !important;
     width: 100% !important;
     color: #fff !important;
-    padding: 10px 10px 10px 30px !important;
-    font-size: 0.95rem;
-    transition: 0.3s;
+    padding: 12px 10px 12px 40px !important;
+    font-size: 1.05rem !important;
+    transition: all 0.4s ease;
 }
 
 :deep(.god-input:focus) {
     border-bottom-color: #00C6FF !important;
+    background: rgba(255, 255, 255, 0.03) !important;
     box-shadow: none !important;
 }
 
-/* BOTÓN PREMIUM */
+/* 🚀 BOTÓN DE ALTA GAMA */
 .btn-god {
-    margin-top: 15px;
+    margin-top: 10px;
     background: linear-gradient(90deg, #0072FF, #00C6FF) !important;
     border: none !important;
     border-radius: 50px !important;
-    padding: 15px !important;
-    font-weight: 800 !important;
+    padding: 18px !important;
+    font-weight: 900 !important;
     color: #fff !important;
-    box-shadow: 0 10px 20px rgba(0, 114, 255, 0.3) !important;
+    letter-spacing: 2px !important;
+    box-shadow: 0 10px 30px rgba(0, 114, 255, 0.5) !important;
+    transition: all 0.3s ease;
+}
+
+.btn-god:hover:not(:disabled) {
+    transform: translateY(-4px);
+    box-shadow: 0 15px 40px rgba(0, 114, 255, 0.7) !important;
+}
+
+/* 🔗 LINKS DE AUTENTICACIÓN */
+.auth-links {
+    margin-top: 15px;
+    font-size: 0.8rem;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.link-god {
+    color: rgba(255, 255, 255, 0.5);
+    text-decoration: none;
     transition: 0.3s;
 }
 
-.btn-god:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 15px 30px rgba(0, 114, 255, 0.5) !important;
+.link-god:hover {
+    color: #00C6FF;
+}
+
+.link-god.highlight {
+    color: #00C6FF;
+    font-weight: 800;
 }
 
 .footer-badge {
-    margin-top: 30px;
-    font-size: 0.65rem;
-    color: rgba(255, 255, 255, 0.3);
-    letter-spacing: 2px;
-    font-weight: bold;
+    margin-top: 40px;
+    font-size: 0.75rem;
+    color: rgba(255, 255, 255, 0.25);
+    letter-spacing: 4px;
+    font-weight: 900;
+}
+
+/* 🔔 TOAST FIX & ANIMATIONS */
+.custom-toast { 
+    position: fixed; top: 30px; right: 30px; padding: 1rem 2rem; border-radius: 15px; 
+    display: flex; align-items: center; gap: 12px; font-weight: 700; z-index: 1000; 
+    backdrop-filter: blur(15px); color: #fff; border: 1px solid rgba(255,255,255,0.1);
+}
+.custom-toast.success { background: rgba(34, 197, 94, 0.3); border-color: #22c55e; }
+.custom-toast.error { background: rgba(239, 68, 68, 0.3); border-color: #ef4444; }
+
+.toast-fade-enter-active { animation: toast-in 0.5s; }
+.toast-fade-leave-active { animation: toast-in 0.5s reverse; }
+
+@keyframes toast-in {
+    0% { transform: translateX(100%); opacity: 0; }
+    70% { transform: translateX(-10px); }
+    100% { transform: translateX(0); opacity: 1; }
 }
 </style>

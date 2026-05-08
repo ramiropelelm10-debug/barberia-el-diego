@@ -8,11 +8,12 @@ use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\ReservaController;
 // 👥 CONVOCAMOS AL NUEVO JUGADOR DE CLIENTES AQUÍ:
 use App\Http\Controllers\Api\ClienteController;
-// 💈 CONVOCAMOS AL NUEVO JUGADOR DE BARBEROS AQUÍ:
+// barbers 💈 CONVOCAMOS AL NUEVO JUGADOR DE BARBEROS AQUÍ:
 use App\Http\Controllers\Api\BarberoController;
 // 📈 CONVOCAMOS AL NUEVO ESPECIALISTA EN CONTABILIDAD Y REPORTES:
 use App\Http\Controllers\Api\ReporteController;
 
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -29,9 +30,23 @@ Route::middleware('auth:sanctum')->group(function () {
     
     // Ruta para cerrar sesión
     Route::post('/logout', [AuthController::class, 'logout']);
+
+    // 👤 GESTIÓN DE PERFIL Y DATOS DE USUARIO
+    Route::put('/perfil/update', [AuthController::class, 'updateProfile']);
+    Route::get('/user', function (Request $request) { return $request->user(); }); // Para cargar datos iniciales
     
     // 📊 AÑADIMOS LA RUTA DE TUS ESTADÍSTICAS (El error 404 era por esto)
     Route::get('/dashboard-stats', [DashboardController::class, 'getStats']);
+
+    // ==========================================
+    // 🏟️ RUTAS EXCLUSIVAS PARA EL FLUJO DEL CLIENTE
+    // ==========================================
+    // Para que el cliente elija en el formulario de reserva:
+    Route::get('/public/barberos', [BarberoController::class, 'index']); // Para elegir barbero
+    Route::get('/public/servicios', [ServicioController::class, 'index']); // Para elegir servicio
+    
+    // Para que el cliente vea su historial en su panel:
+    Route::get('/cliente/mis-reservas', [ReservaController::class, 'misReservas']); // Ver sus propios turnos
 
     // ==========================================
     // 💰 RUTAS DE REPORTES Y CIERRE DE CAJA (La Contabilidad)
@@ -57,6 +72,9 @@ Route::middleware('auth:sanctum')->group(function () {
     // 📅 RUTAS PARA LAS RESERVAS (CITAS)
     // -----------------------------------------------------------
     
+    // 🚩 NUEVA RUTA: El barbero consulta su propia agenda de hoy
+    Route::get('/barbero/mis-citas', [ReservaController::class, 'misCitas']);
+
     // Cambiar estado rápido (Confirmar/Cancelar cita desde el panel)
     Route::patch('reservas/{id}/estado', [ReservaController::class, 'cambiarEstado']);
     

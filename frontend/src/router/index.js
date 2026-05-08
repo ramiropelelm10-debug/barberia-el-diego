@@ -1,7 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import Login from '../views/Login.vue';
 
-// 1. ¡CORREGIDO! Ahora apunta a donde realmente guardaste el Layout
+// 1. Layout principal del Administrador
 import AdminLayout from '../views/admin/AdminLayout.vue';
 
 const routes = [
@@ -10,6 +10,8 @@ const routes = [
       name: 'Login', 
       component: Login 
   },
+  
+  // 👑 NIVEL 1: ADMINISTRADOR (Diego)
   { 
     path: '/admin', 
     component: AdminLayout, 
@@ -18,34 +20,28 @@ const routes = [
         {
             path: '', 
             name: 'Dashboard Central', 
-            // 2. Apuntamos al archivo que ya tienes creado ahí
             component: () => import('../views/admin/AdminDashboard.vue'),
         },
         {
             path: 'servicios', 
             name: 'Catálogo de Servicios', 
-            // 3. ¡OJO! Tienes que crear este archivo vacío en esa misma carpeta
             component: () => import('../views/admin/Servicios.vue'),
         },
-        // ⚽ Gestión de Citas/Reservas
         {
             path: 'reservas', 
             name: 'Gestión de Reservas', 
             component: () => import('../views/admin/Reservas.vue'),
         },
-        // ⚽ Cartera de Clientes 
         {
             path: 'clientes', 
             name: 'Cartera de Clientes', 
             component: () => import('../views/admin/Clientes.vue'),
         },
-        // ⚽ Nómina de Barberos
         {
             path: 'barberos', 
             name: 'Nómina de Barberos', 
             component: () => import('../views/admin/Barberos.vue'),
         },
-        // ⚽ ¡NUEVO JUGADOR: MÓDULO DE REPORTES!
         {
             path: 'reportes', 
             name: 'Módulo de Reportes', 
@@ -53,12 +49,16 @@ const routes = [
         }
     ]
   },
+
+  // ✂️ NIVEL 2: BARBERO (Staff)
   { 
     path: '/barber', 
     name: 'BarberDashboard', 
     component: () => import('../views/barber/BarberDashboard.vue'),
     meta: { requiresAuth: true, role: 'barber' }
   },
+
+  // 👤 NIVEL 3: CLIENTE (Tribuna VIP)
   { 
     path: '/client', 
     name: 'ClientDashboard', 
@@ -72,18 +72,20 @@ const router = createRouter({
   routes
 });
 
-// 🛡️ EL GUARDIA DE SEGURIDAD
+// 🛡️ EL GUARDIA DE SEGURIDAD (Revisa Token y Rol)
 router.beforeEach((to, from, next) => {
     const token = localStorage.getItem('token');
     const role = localStorage.getItem('role');
 
+    // 1. Si la ruta requiere estar logueado y no hay token: ¡Afuera!
     if (to.meta.requiresAuth && !token) {
         alert('Acceso denegado. Por favor, inicia sesión.');
         return next('/'); 
     }
 
+    // 2. Si la ruta es para un rol específico y el usuario tiene otro: ¡Acceso denegado!
     if (to.meta.role && to.meta.role !== role) {
-        alert('No tienes permisos para ver esta página.');
+        alert('No tienes permisos para entrar a esta zona del campo.');
         return next('/'); 
     }
 
