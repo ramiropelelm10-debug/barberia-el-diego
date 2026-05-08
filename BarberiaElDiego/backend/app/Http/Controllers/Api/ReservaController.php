@@ -25,7 +25,6 @@ class ReservaController extends Controller
 
     /**
      * ✂️ AGENDA PERSONAL DEL BARBERO
-     * Muestra las citas del barbero logueado para hoy, incluyendo notas y fotos.
      */
     public function misCitas(Request $request)
     {
@@ -41,8 +40,7 @@ class ReservaController extends Controller
     }
 
     /**
-     * 🏟️ HISTORIAL DEL CLIENTE (¡NUEVO!)
-     * Permite al cliente ver todos sus partidos (reservas) pasados y futuros.
+     * 🏟️ HISTORIAL DEL CLIENTE
      */
     public function misReservas(Request $request)
     {
@@ -58,14 +56,13 @@ class ReservaController extends Controller
     }
 
     /**
-     * 📝 CREAR UNA NUEVA RESERVA
+     * 📝 CREAR UNA NUEVA RESERVA (El Cliente pide turno)
      */
     public function store(Request $request)
     {
         $request->validate([
-            'user_id'     => 'required',
-            'servicio_id' => 'required', 
-            'barbero_id'  => 'nullable', 
+            'servicio_id' => 'required|exists:servicios,id', 
+            'barbero_id'  => 'required|exists:users,id', 
             'fecha'       => 'required|date',
             'hora'        => 'required',
             'notas_cliente'   => 'nullable|string',
@@ -73,7 +70,7 @@ class ReservaController extends Controller
         ]);
 
         $reserva = new Reserva();
-        $reserva->user_id = $request->user_id;
+        $reserva->user_id = $request->user()->id; // Seguridad: Sacamos el ID del Token
         $reserva->servicio_id = $request->servicio_id;
         $reserva->barbero_id = $request->barbero_id;
         $reserva->fecha = $request->fecha;
@@ -85,53 +82,18 @@ class ReservaController extends Controller
 
         return response()->json([
             'mensaje' => '¡Reserva agendada como un golazo!',
-            'reserva' => $reserva
+            'reserva' => $reserva->load(['servicio', 'barbero'])
         ], 201);
     }
 
     /**
-     * 🔍 VER UNA RESERVA ESPECÍFICA
-     */
-    public function show($id)
-    {
-        $reserva = Reserva::with(['user', 'servicio', 'barbero'])->findOrFail($id);
-        return response()->json($reserva, 200);
-    }
-
-    /**
-     * 🔄 ACTUALIZAR UNA RESERVA COMPLETA
-     */
-    public function update(Request $request, $id)
-    {
-        $reserva = Reserva::findOrFail($id);
-        
-        $request->validate([
-            'fecha' => 'required|date',
-            'hora' => 'required',
-            'notas_cliente' => 'nullable|string',
-            'foto_referencia' => 'nullable|string'
-        ]);
-
-        $reserva->update($request->all());
-
-        return response()->json([
-            'mensaje' => 'Reserva actualizada correctamente',
-            'reserva' => $reserva
-        ], 200);
-    }
-
-    /**
-     * 🚥 CAMBIAR ESTADO RÁPIDO Y GENERAR FACTURA AUTOMÁTICA
+     * 🚥 CAMBIAR ESTADO RÁPIDO Y GENERAR FACTURA
      */
     public function cambiarEstado(Request $request, $id)
     {
         $reserva = Reserva::with('servicio')->findOrFail($id);
-        
-        $request->validate([
-            'estado' => 'required|in:pendiente,confirmada,cancelada,completada'
-        ]);
+        $request->validate(['estado' => 'required|in:pendiente,confirmada,cancelada,completada']);
 
-        // Si se completa, generamos la factura usando el precio del servicio
         if ($request->estado === 'completada' && $reserva->estado !== 'completada') {
             Factura::create([
                 'reserva_id' => $reserva->id,
@@ -143,37 +105,25 @@ class ReservaController extends Controller
         $reserva->estado = $request->estado;
         $reserva->save();
 
-        return response()->json([
-            'mensaje' => '¡Estado actualizado y proceso registrado!',
-            'reserva' => $reserva
-        ], 200);
+        return response()->json(['mensaje' => 'Estado actualizado', 'reserva' => $reserva], 200);
     }
 
     /**
-     * 🚫 CANCELACIÓN POR PARTE DEL CLIENTE (¡NUEVO!)
-     * El cliente solo puede cancelar si la cita está en estado "pendiente".
+     * 🚫 CANCELACIÓN POR PARTE DEL CLIENTE
      */
     public function cancelarPropiaReserva(Request $request, $id)
     {
         $clienteId = $request->user()->id;
-        
-        // Buscamos la reserva que pertenezca al cliente logueado
-        $reserva = Reserva::where('id', $id)
-            ->where('user_id', $clienteId)
-            ->firstOrFail();
+        $reserva = Reserva::where('id', $id)->where('user_id', $clienteId)->firstOrFail();
 
         if ($reserva->estado !== 'pendiente') {
-            return response()->json([
-                'mensaje' => 'No puedes cancelar una cita que ya fue confirmada o completada.'
-            ], 403);
+            return response()->json(['mensaje' => 'No puedes cancelar una cita confirmada.'], 403);
         }
 
         $reserva->estado = 'cancelada';
         $reserva->save();
 
-        return response()->json([
-            'mensaje' => 'Tu reserva ha sido cancelada correctamente.'
-        ], 200);
+        return response()->json(['mensaje' => 'Tu reserva ha sido cancelada.'], 200);
     }
 
     /**
@@ -183,7 +133,6 @@ class ReservaController extends Controller
     {
         $reserva = Reserva::findOrFail($id);
         $reserva->delete();
-
-        return response()->json(['mensaje' => 'Reserva eliminada del torneo'], 200);
+        return response()->json(['mensaje' => 'Reserva eliminada'], 200);
     }
 }

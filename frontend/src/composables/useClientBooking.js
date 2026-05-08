@@ -6,7 +6,8 @@ export function useClientBooking() {
     const servicios = ref([]);
     const misReservas = ref([]);
     const cargando = ref(false);
-    
+    const userProfile = ref({ name: '', email: '', phone: '' });
+
     const formulario = ref({
         servicio_id: null,
         barbero_id: null,
@@ -19,49 +20,39 @@ export function useClientBooking() {
     const cargarDatosCliente = async () => {
         cargando.value = true;
         try {
-            const [resB, resS, resR] = await Promise.all([
+            const [resB, resS, resR, resU] = await Promise.all([
                 api.get('/public/barberos'),
                 api.get('/public/servicios'),
-                api.get('/cliente/mis-reservas')
+                api.get('/cliente/mis-reservas'),
+                api.get('/user')
             ]);
             barberos.value = resB.data;
             servicios.value = resS.data;
             misReservas.value = resR.data;
-        } catch (error) {
-            console.error("Error en el vestuario:", error);
-        } finally {
-            cargando.value = false;
-        }
+            userProfile.value = resU.data;
+        } catch (error) { console.error("Error al cargar datos:", error); }
+        finally { cargando.value = false; }
     };
 
     const agendarCita = async () => {
+        if (!formulario.value.servicio_id || !formulario.value.barbero_id) {
+            alert("Selecciona servicio y barbero.");
+            return false;
+        }
         cargando.value = true;
         try {
-            // El backend ya sabe quién es el user por el token de Sanctum
             await api.post('/reservas', formulario.value);
-            alert("¡Golazo! Tu reserva ha sido agendada.");
-            await cargarDatosCliente(); // Recargamos para que aparezca en el historial
+            alert("¡Turno agendado! Nos vemos en la barbería.");
+            await cargarDatosCliente();
             return true;
         } catch (error) {
-            alert("Error al agendar. Revisa los campos obligatorios.");
+            alert("Error al agendar. Revisa la disponibilidad.");
             return false;
-        } finally {
-            cargando.value = false;
-        }
-    };
-
-    const cancelarCita = async (id) => {
-        if (!confirm("¿Seguro que quieres cancelar tu turno? El barbero ya tenía las tijeras listas...")) return;
-        try {
-            await api.patch(`/reservas/${id}/estado`, { estado: 'cancelada' });
-            await cargarDatosCliente();
-        } catch (error) {
-            alert("No se pudo cancelar. Quizás el barbero ya confirmó la cita.");
-        }
+        } finally { cargando.value = false; }
     };
 
     return { 
-        barberos, servicios, misReservas, formulario, cargando, 
-        cargarDatosCliente, agendarCita, cancelarCita 
+        barberos, servicios, misReservas, formulario, userProfile, 
+        cargando, cargarDatosCliente, agendarCita 
     };
 }
