@@ -63,7 +63,7 @@ export function useServicios() {
     };
 
     const eliminarServicio = async (id) => {
-        if(confirm("¿Seguro que deseas enviar este servicio al VAR (Papelera)?")) {
+        if(confirm("¿Estás seguro de que deseas eliminar este servicio?")) {
             try {
                 await api.delete(`/servicios/${id}`);
                 mostrarNotificacion("Servicio eliminado.", "success");

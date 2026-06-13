@@ -29,7 +29,7 @@ export function useReportes() {
         }
     };
 
-    // 🟢 MAGIA PARA EL EXCEL AÑADIDA AQUÍ
+    // Método para compilar y descargar los reportes en formato CSV (Excel)
     const descargarExcel = () => {
         if (reportes.value.length === 0) {
             mostrarNotificacion("No hay datos para exportar", "error");
@@ -38,11 +38,11 @@ export function useReportes() {
 
         mostrarNotificacion("Descargando archivo Excel...", "success");
 
-        // Armamos la cabecera del archivo
+        // Construye las columnas o cabecera del archivo CSV
         let csvContent = "data:text/csv;charset=utf-8,";
         csvContent += "Fecha Registro,Cliente,Servicio,Barbero,Total Cobrado (Bs)\n";
 
-        // Llenamos fila por fila con los datos de las reservas
+        // Itera sobre el conjunto de reservas e inserta la información por fila
         reportes.value.forEach(row => {
             const fecha = new Date(row.created_at).toLocaleDateString();
             const cliente = row.user ? row.user.name : 'Cliente Particular';
@@ -50,11 +50,11 @@ export function useReportes() {
             const barbero = row.barbero ? row.barbero.name : 'Cualquiera';
             const monto = row.monto_cobrado || 0;
 
-            // Agregamos la fila al archivo
+            // Concatena el texto con el formato necesario para el CSV
             csvContent += `"${fecha}","${cliente}","${servicio}","${barbero}","${monto}"\n`;
         });
 
-        // Forzamos la descarga automática en el navegador
+        // Ejecuta la descarga automática dentro del navegador del cliente
         const encodedUri = encodeURI(csvContent);
         const link = document.createElement("a");
         link.setAttribute("href", encodedUri);
@@ -69,7 +69,7 @@ export function useReportes() {
             mostrarNotificacion("No hay datos para exportar", "error");
             return;
         }
-        // Ocultamos la notificación casi al instante para que no salga en la foto del PDF
+        // Minimiza el mensaje de notificación para evitar que aparezca en el documento impreso
         mostrarNotificacion("Preparando PDF...", "success");
         setTimeout(() => toast.value.visible = false, 100); 
 

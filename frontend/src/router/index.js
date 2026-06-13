@@ -1,8 +1,11 @@
 import { createRouter, createWebHistory } from 'vue-router';
-import Login from '../views/Login.vue';
 
-// 1. Layout principal del Administrador
+// 🚨 IMPORTACIONES EXACTAS BASADAS EN TUS CARPETAS REALES
+import Login from '../views/Login.vue'; 
 import AdminLayout from '../views/admin/AdminLayout.vue';
+import AdminDashboard from '../views/admin/AdminDashboard.vue'; 
+import BarberDashboard from '../views/barber/BarberDashboard.vue';  
+import ClientDashboard from '../views/client/ClientDashboard.vue';  
 
 const routes = [
   { 
@@ -20,7 +23,7 @@ const routes = [
         {
             path: '', 
             name: 'Dashboard Central', 
-            component: () => import('../views/admin/AdminDashboard.vue'),
+            component: AdminDashboard, // 👈 Ahora usa tu archivo real: AdminDashboard.vue
         },
         {
             path: 'servicios', 
@@ -54,7 +57,7 @@ const routes = [
   { 
     path: '/barber', 
     name: 'BarberDashboard', 
-    component: () => import('../views/barber/BarberDashboard.vue'),
+    component: BarberDashboard, 
     meta: { requiresAuth: true, role: 'barber' }
   },
 
@@ -62,7 +65,7 @@ const routes = [
   { 
     path: '/client', 
     name: 'ClientDashboard', 
-    component: () => import('../views/client/ClientDashboard.vue'),
+    component: ClientDashboard, 
     meta: { requiresAuth: true, role: 'client' }
   }
 ];
@@ -79,13 +82,14 @@ router.beforeEach((to, from, next) => {
 
     // 1. Si la ruta requiere estar logueado y no hay token: ¡Afuera!
     if (to.meta.requiresAuth && !token) {
-        alert('Acceso denegado. Por favor, inicia sesión.');
+        alert('Tarjeta Roja 🟥: Por favor, inicia sesión primero.');
         return next('/'); 
     }
 
     // 2. Si la ruta es para un rol específico y el usuario tiene otro: ¡Acceso denegado!
     if (to.meta.role && to.meta.role !== role) {
-        alert('No tienes permisos para entrar a esta zona del campo.');
+        console.warn(`El sistema detectó rol: '${role}', pero esta pantalla requiere: '${to.meta.role}'`);
+        alert('No tienes permisos tácticos para entrar a esta zona del campo.');
         return next('/'); 
     }
 

@@ -23,7 +23,7 @@ export function useClientes() {
         cargando.value = true;
         try {
             const res = await api.get('/clientes');
-            // Aseguramos que siempre sea un array para que la tabla no se congele
+            // Normaliza la respuesta asegurando que sea un arreglo para evitar errores en la tabla
             clientes.value = Array.isArray(res.data) ? res.data : (res.data.data || []);
         } catch (e) {
             console.error(e);
@@ -60,7 +60,7 @@ export function useClientes() {
             id: cliente.id,
             name: cliente.name,
             email: cliente.email,
-            // Forma súper segura de buscar el teléfono
+            // Obtiene el teléfono del registro persona o del atributo directo
             telefono: cliente.persona?.telefono || cliente.telefono || '' 
         };
         mostrarModalEditar.value = true;
@@ -83,10 +83,10 @@ export function useClientes() {
     };
 
     const eliminarCliente = async (id) => {
-        if(confirm("¿Estás seguro de querer eliminar este cliente? Pasará a la banca de eliminados.")) {
+        if(confirm("¿Estás seguro de querer eliminar este registro?")) {
             try {
                 await api.delete(`/clientes/${id}`);
-                mostrarNotificacion("Cliente eliminado (Soft Delete).", "success");
+                mostrarNotificacion("Cliente eliminado correctamente.", "success");
                 await cargarClientes();
             } catch (error) {
                 mostrarNotificacion("Error al eliminar el cliente.", "error");
@@ -95,7 +95,7 @@ export function useClientes() {
     };
 
     const verHistorial = () => {
-        mostrarNotificacion("El módulo de historial estará disponible próximamente 🚀", "success");
+        mostrarNotificacion("El módulo de historial estará disponible en próximas versiones.", "success");
     };
 
     return {

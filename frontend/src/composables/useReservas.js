@@ -5,12 +5,12 @@ export function useReservas() {
     const reservas = ref([]);
     const cargando = ref(true);
 
-    // Listas para los menús desplegables
+    // Arreglos que almacenan las opciones para los campos de selección (selects)
     const clientesDisponibles = ref([]);
     const barberosDisponibles = ref([]);
     const serviciosDisponibles = ref([]);
 
-    // Variables del Modal y Notificaciones (¡Estas son las que faltaban y daban error!)
+    // Variables reactivas para el estado de creación y control de notificaciones
     const mostrarModalNuevo = ref(false);
     const nuevaReserva = ref({ user_id: '', barbero_id: '', servicio_id: '', fecha: '', hora: '' });
     const toast = ref({ visible: false, mensaje: '', tipo: '', icono: '' });
@@ -76,7 +76,7 @@ export function useReservas() {
     };
 
     const eliminarReserva = async (id) => {
-        if(confirm("¿Seguro de cancelar y eliminar esta reserva?")) {
+        if(confirm("¿Estás seguro de querer cancelar y eliminar esta reserva?")) {
             try {
                 await api.delete(`/reservas/${id}`);
                 mostrarNotificacion("Reserva eliminada.", "success");

@@ -9,16 +9,16 @@ use Laravel\Sanctum\HasApiTokens;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 
-// ⚽ 1. IMPORTAMOS A LOS NUEVOS JUGADORES (SoftDeletes y Persona)
+// 1. Importa los traits y clases de relaciones externas
 use Illuminate\Database\Eloquent\SoftDeletes;
 use App\Models\Persona;
 
-// 2. AGREGA los nuevos campos al Fillable para poder guardarlos
+// 2. Permite la asignación masiva para los atributos listados
 #[Fillable(['name', 'email', 'password', 'role', 'phone', 'specialty'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
-    // ⚽ 3. METEMOS SOFTDELETES A LA CANCHA (junto a los demás)
+    // 3. Aplica los comportamientos de seguridad, tokens y borrado lógico
     use HasApiTokens, HasFactory, Notifiable, SoftDeletes;
 
     /**
@@ -35,8 +35,8 @@ class User extends Authenticatable
     }
 
     /**
-     * ⚽ 4. LA JUGADA MAESTRA: RELACIÓN 1 A 1 CON PERSONA
-     * Esto permite usar User::with('persona') en el controlador
+     * Establece la relación uno a uno con el modelo Persona.
+     * Facilita la recuperación de datos usando User::with('persona') en los controladores.
      */
     public function persona()
     {

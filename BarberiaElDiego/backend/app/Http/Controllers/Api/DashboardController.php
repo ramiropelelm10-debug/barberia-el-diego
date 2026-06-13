@@ -3,62 +3,87 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
-use App\Models\Reserva; 
+use App\Models\Reserva;
+use App\Models\Factura;
 use App\Models\User;
+use Illuminate\Http\Request;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 class DashboardController extends Controller
 {
     public function getStats()
     {
-        try {
-            // Verificamos si la tabla existe antes de preguntar, para evitar el error 500
-            $ingresosMes = 0;
-            if (Schema::hasTable('reservas') && Schema::hasTable('servicios')) {
-                $ingresosMes = DB::table('reservas')
-                    ->join('servicios', 'reservas.servicio_id', '=', 'servicios.id')
-                    ->whereMonth('reservas.created_at', Carbon::now()->month)
-                    ->where('reservas.estado', 'completado')
-                    ->sum('servicios.precio');
-            }
+        $mesActual = Carbon::now()->month;
+        $anioActual = Carbon::now()->year;
 
-            // 2. Nuevas Reservas (Si no existe la tabla, devolvemos 0)
-            $nuevasReservas = Schema::hasTable('reservas') 
-                ? Reserva::whereMonth('created_at', Carbon::now()->month)->count() 
-                : 0;
+        // 💰 1. INGRESOS DEL MES (Suma todas las facturas generadas al completar cortes)
+        $ingresosMes = Factura::whereMonth('fecha_emision', $mesActual)
+                              ->whereYear('fecha_emision', $anioActual)
+                              ->sum('monto_total');
 
-            // 3. Nuevos Clientes (DATO REAL de tu tabla users)
-            $nuevosClientes = User::where('role', 'client')
-                ->whereMonth('created_at', Carbon::now()->month)
-                ->count();
+        // 📅 2. NUEVAS RESERVAS
+        $reservasMes = Reserva::whereMonth('created_at', $mesActual)
+                              ->whereYear('created_at', $anioActual)
+                              ->count();
 
-            // 4. Tasa de Cancelación
-            $tasaCancelacion = 0;
-            if (Schema::hasTable('reservas')) {
-                $totalReservas = Reserva::count();
-                $canceladas = Reserva::where('estado', 'cancelado')->count();
-                $tasaCancelacion = $totalReservas > 0 ? round(($canceladas / $totalReservas) * 100, 1) : 0;
-            }
+        // 👥 3. NUEVOS CLIENTES (Usuarios creados este mes)
+        $nuevosClientes = User::whereMonth('created_at', $mesActual)
+                              ->whereYear('created_at', $anioActual)
+                              ->count();
 
-            return response()->json([
-                'ingresos_mes' => $ingresosMes ?? 0,
-                'nuevas_reservas' => $nuevasReservas ?? 0,
-                'nuevos_clientes' => $nuevosClientes ?? 0,
-                'tasa_cancelacion' => $tasaCancelacion ?? 0
-            ], 200);
+        // 📉 4. TASA DE CANCELACIONES
+        $totalReservasMes = Reserva::whereMonth('fecha', $mesActual)->count();
+        $canceladasMes = Reserva::whereMonth('fecha', $mesActual)->where('estado', 'cancelada')->count();
+        $tasaCancelaciones = $totalReservasMes > 0 ? round(($canceladasMes / $totalReservasMes) * 100, 1) : 0;
 
-        } catch (\Exception $e) {
-            // Si algo falla, mandamos ceros pero con éxito para que el Dashboard cargue
-            return response()->json([
-                'ingresos_mes' => 0,
-                'nuevas_reservas' => 0,
-                'nuevos_clientes' => 0,
-                'tasa_cancelacion' => 0,
-                'debug_error' => $e->getMessage() // Esto te ayudará a ver qué falta en la consola
-            ], 200);
+        // 📈 5. RENDIMIENTO SEMANAL (Dinero ganado en los últimos 7 días)
+        $rendimientoSemanal = [
+            'labels' => [],
+            'data' => []
+        ];
+        
+        for ($i = 6; $i >= 0; $i--) {
+            $fecha = Carbon::today()->subDays($i);
+            $totalDia = Factura::whereDate('fecha_emision', $fecha)->sum('monto_total');
+            
+            $rendimientoSemanal['labels'][] = $fecha->locale('es')->isoFormat('ddd D'); // Ej: "lun 4"
+            $rendimientoSemanal['data'][] = $totalDia;
         }
+
+        // ⭐ 6. SERVICIO ESTRELLA (El corte más vendido)
+        $serviciosTop = Reserva::with('servicio')
+            ->select('servicio_id', DB::raw('count(*) as total'))
+            ->where('estado', 'completada')
+            ->whereMonth('fecha', $mesActual)
+            ->groupBy('servicio_id')
+            ->orderByDesc('total')
+            ->take(3) // Tomamos los 3 mejores para la gráfica circular
+            ->get();
+
+        $graficaServicios = [
+            'labels' => [],
+            'data' => []
+        ];
+
+        $nombreServicioEstrella = 'Aún no hay datos';
+
+        foreach ($serviciosTop as $index => $st) {
+            if ($st->servicio) {
+                if ($index === 0) $nombreServicioEstrella = $st->servicio->nombre;
+                $graficaServicios['labels'][] = $st->servicio->nombre;
+                $graficaServicios['data'][] = $st->total;
+            }
+        }
+
+        return response()->json([
+            'ingresos_mes' => $ingresosMes,
+            'reservas_mes' => $reservasMes,
+            'nuevos_clientes' => $nuevosClientes,
+            'tasa_cancelaciones' => $tasaCancelaciones,
+            'rendimiento_semanal' => $rendimientoSemanal,
+            'grafica_servicios' => $graficaServicios,
+            'servicio_estrella' => $nombreServicioEstrella
+        ], 200);
     }
 }

@@ -11,7 +11,7 @@ export function useBarberos() {
     const mostrarModalEditar = ref(false);
     const barberoEditando = ref({ id: null, name: '', email: '', telefono: '', specialty: '' });
 
-    // Sistema de Notificaciones
+    // Configuración del sistema de alertas (Toast)
     const toast = ref({ visible: false, mensaje: '', tipo: '', icono: '' });
     const mostrarNotificacion = (mensaje, tipo) => {
         let icono = tipo === 'success' ? 'pi pi-check-circle' : 'pi pi-times-circle';
@@ -19,7 +19,7 @@ export function useBarberos() {
         setTimeout(() => { toast.value.visible = false; }, 3000);
     };
 
-    // --- ACCIONES TÁCTICAS (CRUD) ---
+    // --- OPERACIONES CRUD PRINCIPALES ---
 
     const cargarBarberos = async () => {
         cargando.value = true;
@@ -41,7 +41,7 @@ export function useBarberos() {
     const guardarBarbero = async () => {
         try {
             await api.post('/barberos', nuevoBarbero.value);
-            mostrarNotificacion("¡Barbero fichado con éxito!", "success");
+            mostrarNotificacion("Barbero registrado con éxito.", "success");
             mostrarModalNuevo.value = false;
             await cargarBarberos();
         } catch (error) {
@@ -74,10 +74,10 @@ export function useBarberos() {
     };
 
     const eliminarBarbero = async (id) => {
-        if (confirm("¿Seguro de mandar a este barbero a la banca?")) {
+        if (confirm("¿Estás seguro de eliminar el registro de este barbero?")) {
             try {
                 await api.delete(`/barberos/${id}`);
-                mostrarNotificacion("Barbero eliminado del panel.", "success");
+                mostrarNotificacion("Barbero eliminado correctamente.", "success");
                 await cargarBarberos();
             } catch (error) {
                 mostrarNotificacion("Error al eliminar.", "error");
@@ -85,7 +85,7 @@ export function useBarberos() {
         }
     };
 
-    // Retornamos todo lo que la vista necesita "ver"
+    // Expone los estados y funciones para su uso en la vista
     return {
         barberos, cargando, toast, 
         mostrarModalNuevo, nuevoBarbero, 

@@ -6,13 +6,7 @@ export function useAuth() {
     const router = useRouter();
     const cargando = ref(false);
     
-    // Formulario reactivo
-    const form = reactive({
-        email: '',
-        password: ''
-    });
-
-    // Sistema de notificaciones (Toast)
+    const form = reactive({ email: '', password: '' });
     const toast = ref({ visible: false, mensaje: '', tipo: '', icono: '' });
 
     const mostrarNotificacion = (mensaje, tipo) => {
@@ -23,7 +17,7 @@ export function useAuth() {
 
     const iniciarSesion = async () => {
         if (!form.email || !form.password) {
-            mostrarNotificacion("Completa todos los campos, crack", "error");
+            mostrarNotificacion("Por favor, completa todos los campos.", "error");
             return;
         }
 
@@ -31,14 +25,13 @@ export function useAuth() {
         try {
             const res = await api.post('/login', form);
             
-            // Guardamos la ficha técnica en el navegador
             localStorage.setItem('token', res.data.access_token);
             localStorage.setItem('role', res.data.user.role);
             localStorage.setItem('userName', res.data.user.name);
             
-            mostrarNotificacion(`¡Bienvenido al equipo, ${res.data.user.name}!`, "success");
+            mostrarNotificacion(`Bienvenido, ${res.data.user.name}.`, "success");
 
-            // Salto a la cancha según el rol después de un breve delay
+            // ⚽ REDIRECCIÓN EXACTA A LAS CANCHAS
             setTimeout(() => {
                 const role = res.data.user.role;
                 if (role === 'admin') router.push('/admin');
@@ -54,10 +47,5 @@ export function useAuth() {
         }
     };
 
-    return {
-        form,
-        cargando,
-        toast,
-        iniciarSesion
-    };
+    return { form, cargando, toast, iniciarSesion };
 }

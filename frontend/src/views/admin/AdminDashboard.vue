@@ -1,131 +1,231 @@
 <template>
-  <div class="dashboard-content">
+  <div class="dashboard-content pb-10">
     
     <transition name="toast-fade">
-      <div v-if="toast.visible" class="custom-toast" :class="toast.tipo">
+      <div v-if="toast?.visible" class="custom-toast" :class="toast.tipo">
         <i :class="toast.icono"></i>
         <span>{{ toast.mensaje }}</span>
       </div>
     </transition>
 
-    <div class="welcome-text mb-4">
-        <h1>¡Bienvenido, <span class="text-neon-blue">Diego Admin</span>!</h1>
-        <p>Visualiza métricas clave del mes en curso conectadas al puerto 8000.</p>
+    <!-- 🏆 CABECERA MENSUAL -->
+    <div class="mb-8">
+        <h1 class="text-4xl font-black text-white mb-2">¡Bienvenido, <span class="text-[#00AEEF] drop-shadow-[0_0_10px_rgba(0,174,239,0.5)]">Diego Admin</span>!</h1>
+        <p class="text-slate-400 text-sm">Visualiza métricas clave y la facturación global de la barbería.</p>
     </div>
 
-    <div class="dashboard-grid-4 mb-4">
-        <div class="glass-panel kpi-box highlight-gold">
-            <div class="kpi-top">
-                <span class="kpi-title">Ingresos del Mes</span>
-                <i class="pi pi-money-bill kpi-icon-small"></i>
+    <!-- 📊 KPIs DEL MES -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <div class="card-glass border-l-4 border-[#F2C94C]">
+            <div class="flex justify-between items-start mb-4">
+                <span class="text-slate-300 text-xs font-bold uppercase tracking-wider">Ingresos del Mes</span>
+                <i class="pi pi-money-bill text-[#F2C94C] bg-[#F2C94C]/10 p-2 rounded-lg text-xl"></i>
             </div>
-            <h2 class="kpi-value gold-text">Bs. {{ stats.ingresos_mes }}</h2>
-            <span class="kpi-trend positive"><i class="pi pi-arrow-up"></i> Dinero real</span>
+            <h2 class="text-4xl font-black text-[#F2C94C] drop-shadow-[0_0_8px_rgba(242,201,76,0.5)] mb-1">Bs. {{ stats?.ingresos_mes || 0 }}</h2>
+            <span class="text-[#4ade80] text-[10px] font-black uppercase tracking-widest flex items-center gap-1"><i class="pi pi-arrow-up"></i> Dinero real</span>
         </div>
-
-        <div class="glass-panel kpi-box highlight-blue">
-            <div class="kpi-top">
-                <span class="kpi-title">Nuevas Reservas</span>
-                <i class="pi pi-calendar kpi-icon-small"></i>
+        <div class="card-glass border-l-4 border-[#00AEEF]">
+            <div class="flex justify-between items-start mb-4">
+                <span class="text-slate-300 text-xs font-bold uppercase tracking-wider">Nuevas Reservas</span>
+                <i class="pi pi-calendar text-[#00AEEF] bg-[#00AEEF]/10 p-2 rounded-lg text-xl"></i>
             </div>
-            <h2 class="kpi-value">{{ stats.nuevas_reservas }}</h2>
-            <span class="kpi-subtitle text-slate-300">Total del mes</span>
+            <h2 class="text-4xl font-black text-white mb-1">{{ stats?.nuevas_reservas || 0 }}</h2>
+            <span class="text-slate-400 text-[10px] uppercase font-bold tracking-tighter">Total del mes</span>
         </div>
-
-        <div class="glass-panel kpi-box highlight-blue">
-            <div class="kpi-top">
-                <span class="kpi-title">Nuevos Clientes</span>
-                <i class="pi pi-user-plus kpi-icon-small"></i>
+        <div class="card-glass border-l-4 border-white/40">
+            <div class="flex justify-between items-start mb-4">
+                <span class="text-slate-300 text-xs font-bold uppercase tracking-wider">Nuevos Clientes</span>
+                <i class="pi pi-user-plus text-white bg-white/10 p-2 rounded-lg text-xl"></i>
             </div>
-            <h2 class="kpi-value">{{ stats.nuevos_clientes }}</h2>
-            <div class="progress-container">
-                <span style="font-size: 0.7rem; color: #94a3b8;">Progreso meta:</span>
-                <div class="progress-bar-bg"><div class="progress-bar-fill" style="width: 80%;"></div></div>
-            </div>
+            <h2 class="text-4xl font-black text-white mb-2">{{ stats?.nuevos_clientes || 0 }}</h2>
+            <div class="w-full bg-white/10 h-1.5 rounded-full overflow-hidden"><div class="bg-[#00AEEF] h-full" style="width: 80%;"></div></div>
         </div>
-
-        <div class="glass-panel kpi-box highlight-red">
-            <div class="kpi-top">
-                <span class="kpi-title">Tasa Cancelaciones</span>
-                <i class="pi pi-chart-line kpi-icon-small" style="color: #ef4444;"></i>
+        <div class="card-glass border-l-4 border-red-500">
+            <div class="flex justify-between items-start mb-4">
+                <span class="text-slate-300 text-xs font-bold uppercase tracking-wider">Tasa Cancelaciones</span>
+                <i class="pi pi-chart-line text-red-400 bg-red-400/10 p-2 rounded-lg text-xl"></i>
             </div>
-            <h2 class="kpi-value" style="color: #f87171;">{{ stats.tasa_cancelacion }}%</h2>
-            <span class="kpi-subtitle text-slate-300">Nivel calculado</span>
+            <h2 class="text-4xl font-black text-red-400 mb-1">{{ stats?.tasa_cancelacion || 0 }}%</h2>
+            <span class="text-slate-400 text-[10px] uppercase font-bold tracking-tighter">Nivel calculado</span>
         </div>
     </div>
 
-    <div class="dashboard-grid-2">
-        <div class="glass-panel chart-box">
-            <h3 class="panel-title mb-3">Rendimiento Semanal (Bs.)</h3>
-            <div class="placeholder-chart flex-center">
-                <i class="pi pi-chart-bar" style="font-size: 4rem; color: rgba(116, 172, 223, 0.3);"></i>
-                <p class="text-slate-400 mt-2">Área para gráfica de líneas</p>
+    <!-- 📉 GRÁFICAS REALES -->
+    <div class="grid grid-cols-1 lg:grid-cols-[2fr_1.2fr] gap-6 mb-12">
+        <div class="card-glass p-8 flex flex-col">
+            <h3 class="text-white font-black text-lg tracking-wide mb-6">Rendimiento Semanal (Bs.)</h3>
+            <div class="flex-1 w-full relative min-h-[250px] flex items-center justify-center">
+                <Chart v-if="!cargando && chartDataLinea?.labels" type="line" :data="chartDataLinea" :options="opcionesGraficaLinea" class="w-full h-full" />
+                <i v-else-if="cargando" class="pi pi-spin pi-spinner text-4xl text-[#00AEEF]"></i>
             </div>
         </div>
-
-        <div class="glass-panel chart-box">
-            <h3 class="panel-title mb-3">Servicio Estrella (Mes Actual)</h3>
-            <div class="placeholder-chart flex-center">
-                <i class="pi pi-chart-pie" style="font-size: 4rem; color: rgba(241, 196, 15, 0.3);"></i>
-                <p class="text-slate-400 mt-2">Área para gráfica circular</p>
+        <div class="card-glass p-8 flex flex-col">
+            <h3 class="text-white font-black text-lg tracking-wide mb-1">Servicio Estrella</h3>
+            <p class="text-[#F2C94C] font-black text-xl mb-6 tracking-widest uppercase"><i class="pi pi-star-fill text-sm"></i> {{ servicioEstrella || 'Cargando...' }}</p>
+            <div class="flex-1 w-full relative min-h-[200px] flex items-center justify-center">
+                <Chart v-if="!cargando && chartDataPastel?.labels" type="doughnut" :data="chartDataPastel" :options="opcionesGraficaPastel" class="w-[90%] h-[90%]" />
+                <i v-else-if="cargando" class="pi pi-spin pi-spinner text-4xl text-[#F2C94C]"></i>
             </div>
         </div>
     </div>
+
+    <!-- 💰 CIERRE DE CAJA DIARIO -->
+    <div class="bg-gradient-to-r from-[#00AEEF]/10 to-transparent p-1 rounded-3xl mb-8">
+        <div class="backdrop-blur-xl bg-black/60 rounded-[23px] p-8 border border-[#00AEEF]/20">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
+                <div>
+                    <h2 class="text-3xl font-black text-white flex items-center gap-3">
+                        Cierre de <span class="text-[#F2C94C]">Caja Diario</span> <i class="pi pi-wallet text-[#F2C94C]"></i>
+                    </h2>
+                    <p class="text-slate-400 text-xs mt-1 uppercase tracking-widest">Estadísticas de la jornada seleccionada</p>
+                </div>
+                <div class="flex items-center gap-3 bg-white/5 border border-white/10 px-4 py-2 rounded-xl">
+                    <i class="pi pi-calendar text-[#00AEEF]" :class="{ 'pi-spin pi-spinner text-[#F2C94C]': cargandoCaja }"></i>
+                    <Calendar v-model="fechaSeleccionada" dateFormat="dd/mm/yy" :maxDate="new Date()" class="god-calendar" />
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6" :class="{ 'opacity-50 pointer-events-none': cargandoCaja }">
+                <div class="bg-gradient-to-b from-white/5 to-transparent border border-white/5 rounded-2xl p-6 text-center relative overflow-hidden group hover:border-[#F2C94C]/50 transition-all">
+                    <span class="text-slate-400 text-[10px] font-black uppercase tracking-[0.2em] block mb-2">Ingreso Total</span>
+                    <h3 class="text-4xl font-black text-white mb-2">Bs. {{ statsCaja?.ingreso_total || 0 }}</h3>
+                    <span class="inline-block bg-[#4ade80]/20 text-[#4ade80] text-[9px] px-2 py-1 rounded font-bold uppercase"><i class="pi pi-check"></i> Caja Cerrada</span>
+                </div>
+                <div class="bg-gradient-to-b from-white/5 to-transparent border border-white/5 rounded-2xl p-6 text-center relative overflow-hidden group hover:border-[#00AEEF]/50 transition-all">
+                    <span class="text-slate-400 text-[10px] font-black uppercase tracking-[0.2em] block mb-2">Cortes Realizados</span>
+                    <h3 class="text-4xl font-black text-white mb-2">{{ statsCaja?.cortes_realizados || 0 }}</h3>
+                    <span class="inline-block bg-[#00AEEF]/20 text-[#00AEEF] text-[9px] px-2 py-1 rounded font-bold uppercase"><i class="pi pi-users"></i> Clientes</span>
+                </div>
+                <div class="bg-gradient-to-b from-white/5 to-transparent border border-white/5 rounded-2xl p-6 text-center relative overflow-hidden group hover:border-purple-500/50 transition-all">
+                    <span class="text-slate-400 text-[10px] font-black uppercase tracking-[0.2em] block mb-2">Barbero MVP</span>
+                    <h3 class="text-2xl font-black text-white mb-1 mt-3 truncate w-full">{{ statsCaja?.barbero_mvp?.nombre || '-' }}</h3>
+                    <span class="text-purple-400 text-[10px] font-bold uppercase">{{ statsCaja?.barbero_mvp?.cantidad || 0 }} cortes hoy</span>
+                </div>
+                <div class="bg-gradient-to-b from-white/5 to-transparent border border-white/5 rounded-2xl p-6 text-center relative overflow-hidden group hover:border-emerald-500/50 transition-all">
+                    <span class="text-slate-400 text-[10px] font-black uppercase tracking-[0.2em] block mb-2">Servicio Top</span>
+                    <h3 class="text-xl font-black text-white mb-1 mt-4 leading-tight truncate w-full">{{ statsCaja?.servicio_top?.nombre || '-' }}</h3>
+                    <span class="text-emerald-400 text-[10px] font-bold uppercase">{{ statsCaja?.servicio_top?.cantidad || 0 }} solicitados</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         🧾 NUEVO: FACTURACIÓN GENERAL ADMIN
+         ========================================== -->
+    <div class="card-glass p-8 border-t-4 border-[#00AEEF]">
+        <div class="flex items-center justify-between mb-8 border-b border-white/5 pb-4">
+            <div>
+                <h3 class="text-white font-black text-xl tracking-wide mb-1"><i class="pi pi-file-pdf text-[#00AEEF] mr-2"></i> Últimas Facturas Emitidas</h3>
+                <p class="text-slate-400 text-xs uppercase tracking-widest">Registro global de recibos en la barbería</p>
+            </div>
+            <Button icon="pi pi-refresh" class="p-button-rounded bg-transparent border border-[#00AEEF]/50 text-[#00AEEF] hover:bg-[#00AEEF] hover:text-white" v-tooltip="'Actualizar Lista'" />
+        </div>
+
+        <!-- Tabla con Datos de Prueba hasta conectar Laravel -->
+        <DataTable :value="facturasAdminDemo" class="dark-table" :paginator="true" :rows="5">
+            <template #empty>
+                <div class="p-10 text-center flex flex-col items-center">
+                    <i class="pi pi-inbox text-4xl text-slate-600 mb-3"></i>
+                    <span class="text-slate-400 font-bold tracking-widest text-xs uppercase">No hay facturas registradas en el sistema.</span>
+                </div>
+            </template>
+            
+            <Column field="nro" header="ID / NRO">
+                <template #body="slotProps"><span class="font-black text-[#00AEEF]">#{{ slotProps.data.nro }}</span></template>
+            </Column>
+            <Column field="cliente" header="CLIENTE">
+                <template #body="slotProps"><span class="text-white font-bold">{{ slotProps.data.cliente }}</span></template>
+            </Column>
+            <Column field="nit" header="NIT / CI">
+                <template #body="slotProps"><span class="text-slate-400">{{ slotProps.data.nit }}</span></template>
+            </Column>
+            <Column field="fecha" header="FECHA Y HORA">
+                <template #body="slotProps"><span class="text-slate-300">{{ slotProps.data.fecha }}</span></template>
+            </Column>
+            <Column field="total" header="MONTO TOTAL">
+                <template #body="slotProps"><span class="text-[#F2C94C] font-black">Bs. {{ slotProps.data.total }}</span></template>
+            </Column>
+            <Column header="ACCIONES" style="text-align: center;">
+                <template #body="slotProps">
+                    <Button icon="pi pi-download" class="p-button-sm p-button-rounded bg-transparent border border-white/20 text-white hover:bg-white hover:text-black mr-2" v-tooltip="'Descargar'" />
+                    <Button icon="pi pi-eye" class="p-button-sm p-button-rounded bg-[#00AEEF]/20 border-none text-[#00AEEF] hover:bg-[#00AEEF] hover:text-white" v-tooltip="'Ver Detalle'" />
+                </template>
+            </Column>
+        </DataTable>
+    </div>
+
   </div>
 </template>
 
 <script setup>
-import { onMounted } from 'vue';
+import { ref, onMounted, watch } from 'vue';
+import Calendar from 'primevue/calendar'; 
+import Chart from 'primevue/chart'; 
+import DataTable from 'primevue/datatable';
+import Column from 'primevue/column';
+import Button from 'primevue/button';
 import { useAdminDashboard } from '../../composables/useAdminDashboard';
 
-const { stats, cargando, toast, cargarDatosReales } = useAdminDashboard();
+const { 
+    stats, servicioEstrella, chartDataLinea, chartDataPastel, cargando, 
+    cargarDatosReales, fechaSeleccionada, statsCaja, cargandoCaja, obtenerCierreCaja  
+} = useAdminDashboard();
 
-onMounted(() => {
-    cargarDatosReales();
+const toast = ref({ visible: false, mensaje: '', tipo: '', icono: '' });
+
+// 🧾 DATOS DE PRUEBA (FACTURAS ADMIN)
+const facturasAdminDemo = ref([
+    { nro: '001025', cliente: 'Lionel Messi', nit: '10203040', fecha: '13/06/2026 10:30', total: '150.00' },
+    { nro: '001024', cliente: 'Neymar Jr', nit: '1234567011', fecha: '12/06/2026 15:00', total: '120.00' },
+    { nro: '001023', cliente: 'Cristiano Ronaldo', nit: '99887766', fecha: '12/06/2026 09:15', total: '80.00' },
+    { nro: '001022', cliente: 'Jugador Anónimo', nit: 'S/N', fecha: '11/06/2026 18:45', total: '70.00' }
+]);
+
+const opcionesGraficaLinea = ref({
+    responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+    scales: {
+        x: { grid: { color: 'rgba(255, 255, 255, 0.05)' }, ticks: { color: '#94a3b8', font: { weight: 'bold' } } },
+        y: { grid: { color: 'rgba(255, 255, 255, 0.05)' }, ticks: { color: '#94a3b8', font: { weight: 'bold' } } }
+    }
 });
+
+const opcionesGraficaPastel = ref({
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { position: 'bottom', labels: { color: '#94a3b8', font: { weight: 'bold', size: 11 }, padding: 15 } } }, cutout: '75%' 
+});
+
+onMounted(() => { cargarDatosReales(); obtenerCierreCaja(fechaSeleccionada.value); });
+watch(fechaSeleccionada, (nuevaFecha) => { if (nuevaFecha) { obtenerCierreCaja(nuevaFecha); } });
 </script>
 
 <style scoped>
-/* Tus mismos estilos intactos */
 .dashboard-content { width: 100%; color: #fff;}
+.card-glass {
+    background: rgba(4, 9, 18, 0.4); backdrop-filter: blur(20px); border-radius: 1.5rem; padding: 1.5rem;
+    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4); border-right: 1px solid rgba(255, 255, 255, 0.05);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05); border-top: 1px solid rgba(255, 255, 255, 0.05);
+    transition: transform 0.3s ease, border-color 0.3s ease;
+}
+.card-glass:hover { transform: translateY(-4px); background: rgba(4, 9, 18, 0.6); }
 
-/* Notificación */
+/* 📋 TABLA DARK STYLE (Igual que el panel cliente) */
+:deep(.dark-table) { background: transparent !important; }
+:deep(.dark-table .p-datatable-header) { background: transparent !important; border: none !important; }
+:deep(.dark-table .p-datatable-thead > tr > th) { 
+    background: transparent !important; color: #94a3b8 !important; font-size: 0.65rem !important; 
+    font-weight: 900 !important; letter-spacing: 0.15em; border-bottom: 1px solid #1e293b !important; padding: 1rem !important;
+}
+:deep(.dark-table .p-datatable-tbody > tr) { background: transparent !important; transition: background 0.2s ease; border-bottom: 1px solid rgba(255,255,255,0.02) !important;}
+:deep(.dark-table .p-datatable-tbody > tr:hover) { background: rgba(255,255,255,0.02) !important; }
+:deep(.dark-table .p-datatable-tbody > tr > td) { border-bottom: 1px solid #1e293b !important; padding: 1.2rem 1rem !important; font-size: 0.9rem; }
+:deep(.p-paginator) { background: transparent !important; border: none !important; padding: 1rem 0 0 0 !important; }
+:deep(.p-paginator .p-paginator-pages .p-paginator-page) { color: #94a3b8; border-radius: 50%; }
+:deep(.p-paginator .p-paginator-pages .p-paginator-page.p-highlight) { background: #00AEEF; color: white; }
+
+:deep(.god-calendar .p-inputtext) { background: transparent !important; border: none !important; color: #fff !important; font-weight: 900 !important; padding: 0 !important; width: 100px !important; box-shadow: none !important; cursor: pointer; }
+:deep(.god-calendar .p-inputtext:focus) { outline: none !important; box-shadow: none !important; }
 .custom-toast { position: fixed; top: 20px; right: 20px; padding: 1rem 1.5rem; border-radius: 12px; display: flex; align-items: center; gap: 10px; font-weight: 700; z-index: 10000; box-shadow: 0 10px 30px rgba(0,0,0,0.5); backdrop-filter: blur(10px); color: #fff;}
-.custom-toast.success { background: rgba(34, 197, 94, 0.2); border: 1px solid #22c55e; color: #4ade80; }
-.custom-toast.error { background: rgba(239, 68, 68, 0.2); border: 1px solid #ef4444; color: #f87171; }
 .toast-fade-enter-active, .toast-fade-leave-active { transition: all 0.5s ease; }
 .toast-fade-enter-from, .toast-fade-leave-to { opacity: 0; transform: translateY(-30px); }
-
-.welcome-text h1 { margin: 0 0 0.5rem; font-size: 2rem; font-weight: 800; color: #fff; }
-.welcome-text p { margin: 0 0 1rem 0; color: #94a3b8; font-size: 1rem; }
-.text-neon-blue { color: #74ACDF; text-shadow: 0 0 10px rgba(116, 172, 223, 0.8); }
-
-.dashboard-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; }
-.dashboard-grid-2 { display: grid; grid-template-columns: 2fr 1.2fr; gap: 1.5rem; }
-.mb-4 { margin-bottom: 1.5rem; }
-.mb-3 { margin-bottom: 1rem; }
-.mt-4 { margin-top: 1.5rem; }
-
-.glass-panel { background: rgba(4, 9, 18, 0.55); border: 1px solid rgba(116, 172, 223, 0.15); border-radius: 16px; padding: 1.5rem; backdrop-filter: blur(20px); box-shadow: 0 10px 30px rgba(0,0,0,0.3); transition: transform 0.3s ease, border-color 0.3s ease; }
-.glass-panel:hover { border-color: rgba(116, 172, 223, 0.4); transform: translateY(-3px); }
-
-.kpi-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.8rem; }
-.kpi-title { font-size: 0.9rem; color: #cbd5e1; font-weight: 600; }
-.kpi-icon-small { font-size: 1.2rem; color: #74ACDF; background: rgba(116,172,223,0.1); padding: 8px; border-radius: 8px; }
-.kpi-value { font-size: 2.2rem; font-weight: 900; margin: 0 0 0.5rem 0; color: #fff;}
-.kpi-trend { font-size: 0.8rem; font-weight: bold; }
-.kpi-trend.positive { color: #4ade80; }
-.kpi-subtitle { font-size: 0.8rem; }
-.gold-text { color: #F1C40F; text-shadow: 0 0 10px rgba(241, 196, 15, 0.4); }
-.highlight-gold { border-top: 3px solid #F1C40F; }
-.highlight-blue { border-top: 3px solid #74ACDF; }
-.highlight-red { border-top: 3px solid #ef4444; }
-
-.progress-container { margin-top: 0.5rem; }
-.progress-bar-bg { width: 100%; height: 6px; background: rgba(255,255,255,0.1); border-radius: 10px; margin-top: 5px; overflow: hidden; }
-.progress-bar-fill { height: 100%; background: #74ACDF; border-radius: 10px; box-shadow: 0 0 10px #74ACDF;}
-
-.panel-title { margin: 0; font-size: 1.1rem; font-weight: 800; color: #fff; letter-spacing: 0.5px;}
-.flex-center { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 200px; }
-.text-slate-400 { color: #94a3b8; }
 </style>

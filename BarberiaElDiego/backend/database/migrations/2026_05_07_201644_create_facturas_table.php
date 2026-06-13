@@ -6,26 +6,28 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
         Schema::create('facturas', function (Blueprint $table) {
             $table->id();
-            // Conectamos la factura con la reserva original
-            $table->foreignId('reserva_id')->constrained('reservas')->onDelete('cascade');
-            // Cuánta plata entró (Ej: 100.00)
-            $table->decimal('monto_total', 8, 2); 
-            // Fecha y hora exacta del cobro
-            $table->timestamp('fecha_emision'); 
+            
+            // Relaciones
+            $table->foreignId('user_id')->constrained('users')->onDelete('cascade');
+            $table->foreignId('reserva_id')->constrained('reservas')->onDelete('cascade'); 
+            
+            // Datos de facturación
+            $table->string('nro_factura')->unique();
+            $table->string('nit_ci');
+            $table->string('razon_social');
+            
+            // Monto y Archivo
+            $table->decimal('total', 8, 2);
+            $table->string('pdf_url')->nullable(); 
+            
             $table->timestamps();
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         Schema::dropIfExists('facturas');
